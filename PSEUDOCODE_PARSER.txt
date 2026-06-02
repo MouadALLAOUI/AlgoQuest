@@ -1,0 +1,280 @@
+════════════════════════════════════════════════════════════════════════════════
+PSEUDOCODE: ANALYSEUR DE CODE (CODE PARSER)
+════════════════════════════════════════════════════════════════════════════════
+
+────────────────────────────────────────────────────────────────────────────────
+ALGORITHME : AnalyseurDeCode
+────────────────────────────────────────────────────────────────────────────────
+
+Description: Analyse un texte d'algorithme saisi par l'utilisateur, divise en
+lignes, valide la syntaxe de chaque ligne, et produit une liste structurée 
+d'instructions parsées.
+
+────────────────────────────────────────────────────────────────────────────────
+DÉCLARATION DES VARIABLES ET CONSTANTES
+────────────────────────────────────────────────────────────────────────────────
+
+Variable : code : Chaîne                           // Code source à analyser
+Variable : lignes : Tableau de Chaîne              // Lignes du code splitées
+Variable : lignesParsées : Tableau de LigneParséе // Résultat du parsing
+Variable : erreurs : Tableau de Chaîne             // Erreurs de syntaxe trouvées
+Variable : index : Entier                          // Index de boucle
+Variable : numéroLigne : Entier                    // Numéro de ligne courant
+Variable : ligneArrangée : Chaîne                  // Ligne avec espaces retirés
+Variable : correspondanceLire : Tableau            // Résultat regex "Lire"
+Variable : correspondanceÉcrire : Tableau         // Résultat regex "Écrire"
+Variable : correspondanceAssignation : Tableau    // Résultat regex assignation
+Variable : estValide : Booléen                     // Flag de validité globale
+
+Variable : motif_Lire : Chaîne ← "^Lire\s+(\w+)$"           // Regex pour Lire
+Variable : motif_Écrire : Chaîne ← "^Écrire\s+(.+)$"        // Regex pour Écrire
+Variable : motif_Assignation : Chaîne ← "^(\w+)\s*(?:←|=)\s*(.+)$"  // Regex assignation
+
+────────────────────────────────────────────────────────────────────────────────
+FONCTION PRINCIPALE: AnalyserCode(code : Chaîne) : AlgorithmeParséе
+────────────────────────────────────────────────────────────────────────────────
+
+Algorithme AnalyserCode
+Variables :
+    code : Chaîne
+    lignes : Tableau de Chaîne
+    lignesParsées : Tableau de LigneParséе
+    erreurs : Tableau de Chaîne
+    index : Entier
+    numéroLigne : Entier
+    ligneArrangée : Chaîne
+    correspondanceLire : Tableau
+    correspondanceÉcrire : Tableau
+    correspondanceAssignation : Tableau
+
+Paramètres : code (Chaîne)
+Retourne : AlgorithmeParséе
+
+Début
+    // ÉTAPE 1: Initialiser les structures de données
+    lignes ← SépararTexteParRetourLigne(code)
+    lignesParsées ← Tableau Vide
+    erreurs ← Tableau Vide
+    index ← 0
+    
+    // ÉTAPE 2: Parcourir chaque ligne du code
+    Tant que index < Longueur(lignes) FAIRE
+        numéroLigne ← index + 1
+        ligneArrangée ← RetireEspacesDébCin(lignes[index])
+        
+        // ÉTAPE 2.1: Vérifier si la ligne est vide
+        Si EstVide(ligneArrangée) ALORS
+            AjouteAuTableau(lignesParsées, {
+                type : "vide",
+                ligneOriginale : lignes[index],
+                numéroLigne : numéroLigne
+            })
+        
+        // ÉTAPE 2.2: Vérifier syntaxe "Lire variable"
+        Sinon Si CorrespondeAvecRegex(ligneArrangée, motif_Lire) ALORS
+            correspondanceLire ← ExtraireGroupesRegex(ligneArrangée, motif_Lire)
+            AjouteAuTableau(lignesParsées, {
+                type : "entrée",
+                variable : correspondanceLire[1],
+                ligneOriginale : lignes[index],
+                numéroLigne : numéroLigne
+            })
+        
+        // ÉTAPE 2.3: Vérifier syntaxe "Écrire expression"
+        Sinon Si CorrespondeAvecRegex(ligneArrangée, motif_Écrire) ALORS
+            correspondanceÉcrire ← ExtraireGroupesRegex(ligneArrangée, motif_Écrire)
+            AjouteAuTableau(lignesParsées, {
+                type : "sortie",
+                expression : correspondanceÉcrire[1],
+                ligneOriginale : lignes[index],
+                numéroLigne : numéroLigne
+            })
+        
+        // ÉTAPE 2.4: Vérifier syntaxe "variable ← expression"
+        Sinon Si CorrespondeAvecRegex(ligneArrangée, motif_Assignation) ALORS
+            correspondanceAssignation ← ExtraireGroupesRegex(ligneArrangée, motif_Assignation)
+            AjouteAuTableau(lignesParsées, {
+                type : "assignation",
+                variable : correspondanceAssignation[1],
+                expression : correspondanceAssignation[2],
+                ligneOriginale : lignes[index],
+                numéroLigne : numéroLigne
+            })
+        
+        // ÉTAPE 2.5: Aucune correspondance = erreur de syntaxe
+        Sinon
+            AjouteAuTableau(erreurs, 
+                Concaténer("Syntaxe invalide à la ligne ", numéroLigne, 
+                ": \"", ligneArrangée, "\""))
+        Fin Si
+        
+        index ← index + 1
+    Fin Tant que
+    
+    // ÉTAPE 3: Retourner la structure complète
+    estValide ← (Longueur(erreurs) = 0)
+    Retourner {
+        lignes : lignesParsées,
+        erreurs : erreurs,
+        estValide : estValide
+    }
+Fin
+
+
+────────────────────────────────────────────────────────────────────────────────
+FONCTION: ExtraireVariablesDeCode(code : Chaîne) : Tableau de Chaîne
+────────────────────────────────────────────────────────────────────────────────
+
+Algorithme ExtraireVariablesDeCode
+Variables :
+    code : Chaîne
+    algorithmeParséе : AlgorithmeParséе
+    variables : Ensemble de Chaîne
+    index : Entier
+    ligneCourante : LigneParséе
+
+Paramètres : code (Chaîne)
+Retourne : Tableau de Chaîne (liste des noms de variables)
+
+Début
+    // ÉTAPE 1: Parser le code
+    algorithmeParséе ← AnalyserCode(code)
+    
+    // ÉTAPE 2: Créer un ensemble pour éviter les doublons
+    variables ← Ensemble Vide
+    
+    // ÉTAPE 3: Extraire les variables de chaque ligne
+    index ← 0
+    Tant que index < Longueur(algorithmeParséе.lignes) FAIRE
+        ligneCourante ← algorithmeParséе.lignes[index]
+        
+        // Ajouter les variables des opérations Lire
+        Si ligneCourante.type = "entrée" ET ligneCourante.variable ≠ null ALORS
+            AjouteAuEnsemble(variables, ligneCourante.variable)
+        
+        // Ajouter les variables des assignations
+        Sinon Si ligneCourante.type = "assignation" ET ligneCourante.variable ≠ null ALORS
+            AjouteAuEnsemble(variables, ligneCourante.variable)
+        Fin Si
+        
+        index ← index + 1
+    Fin Tant que
+    
+    // ÉTAPE 4: Convertir l'ensemble en tableau et retourner
+    Retourner ConvertirEnsembleEnTableau(variables)
+Fin
+
+
+────────────────────────────────────────────────────────────────────────────────
+FONCTION: ExtraireVariablesDeExpressionPourParser(expression : Chaîne) : Tableau de Chaîne
+────────────────────────────────────────────────────────────────────────────────
+
+Algorithme ExtraireVariablesDeExpressionPourParser
+Variables :
+    expression : Chaîne
+    motif : Chaîne ← "\b\w+\b"                    // Regex: mots séparés par limites
+    correspondances : Tableau de Chaîne           // Tous les mots trouvés
+    mots_clés : Ensemble de Chaîne                // Mots à exclure
+    index : Entier
+    variableCourante : Chaîne
+    variables : Ensemble de Chaîne
+    estNombre : Booléen
+
+Paramètres : expression (Chaîne)
+Retourne : Tableau de Chaîne (variables uniques sans doublons)
+
+Début
+    // ÉTAPE 1: Initialiser l'ensemble des mots-clés exclus
+    mots_clés ← {"PI", "e"}
+    
+    // ÉTAPE 2: Utiliser regex pour trouver tous les mots
+    correspondances ← ExtraireAvecRegex(expression, motif)
+    
+    // ÉTAPE 3: Créer un ensemble pour les variables valides
+    variables ← Ensemble Vide
+    
+    // ÉTAPE 4: Filtrer les mots-clés et les nombres
+    index ← 0
+    Tant que index < Longueur(correspondances) FAIRE
+        variableCourante ← correspondances[index]
+        
+        // Vérifier si ce n'est pas un mot-clé
+        Si NON EstDansEnsemble(mots_clés, variableCourante) ALORS
+            // Vérifier si ce n'est pas un nombre
+            estNombre ← EstUnNombre(variableCourante)
+            Si NON estNombre ALORS
+                AjouteAuEnsemble(variables, variableCourante)
+            Fin Si
+        Fin Si
+        
+        index ← index + 1
+    Fin Tant que
+    
+    // ÉTAPE 5: Retourner les variables sous forme de tableau
+    Retourner ConvertirEnsembleEnTableau(variables)
+Fin
+
+
+════════════════════════════════════════════════════════════════════════════════
+STRUCTURES DE DONNÉES
+════════════════════════════════════════════════════════════════════════════════
+
+Structure LigneParséе
+    type : Chaîne                  // "entrée", "sortie", "assignation", "vide"
+    variable : Chaîne              // Nom de la variable (si applicable)
+    expression : Chaîne            // Expression à évaluer (si applicable)
+    ligneOriginale : Chaîne        // Texte original du code
+    numéroLigne : Entier           // Numéro de ligne (1-indexé)
+Fin Structure
+
+Structure AlgorithmeParséе
+    lignes : Tableau de LigneParséе    // Lignes parsées
+    erreurs : Tableau de Chaîne        // Erreurs de syntaxe
+    estValide : Booléen                 // true si pas d'erreurs
+Fin Structure
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTION AUXILIAIRES (Implémentées par le moteur d'exécution)
+════════════════════════════════════════════════════════════════════════════════
+
+Fonction SépararTexteParRetourLigne(texte : Chaîne) : Tableau de Chaîne
+    // Divise le texte par les caractères de retour à la ligne (\n)
+
+Fonction RetireEspacesDébCin(texte : Chaîne) : Chaîne
+    // Retire les espaces au début et à la fin
+
+Fonction EstVide(texte : Chaîne) : Booléen
+    // Vérifie si le texte est vide ou ne contient que des espaces
+
+Fonction CorrespondeAvecRegex(texte : Chaîne, motif : Chaîne) : Booléen
+    // Teste si le texte correspond à l'expression régulière
+
+Fonction ExtraireGroupesRegex(texte : Chaîne, motif : Chaîne) : Tableau
+    // Extrait les groupes capturés d'une expression régulière
+
+Fonction Longueur(tableau : Tableau) : Entier
+    // Retourne la taille d'un tableau
+
+Fonction AjouteAuTableau(tableau : Tableau, élément : quelconque) : Néant
+    // Ajoute un élément à la fin du tableau
+
+Fonction AjouteAuEnsemble(ensemble : Ensemble, élément : quelconque) : Néant
+    // Ajoute un élément à l'ensemble (pas de doublon)
+
+Fonction EstDansEnsemble(ensemble : Ensemble, élément : quelconque) : Booléen
+    // Vérifie si l'élément est dans l'ensemble
+
+Fonction EstUnNombre(texte : Chaîne) : Booléen
+    // Vérifie si la chaîne peut être convertie en nombre
+
+Fonction ConvertirEnsembleEnTableau(ensemble : Ensemble) : Tableau
+    // Convertit un ensemble en tableau
+
+Fonction Concaténer(...args : Chaîne) : Chaîne
+    // Concatène plusieurs chaînes
+
+Fonction ExtraireAvecRegex(texte : Chaîne, motif : Chaîne) : Tableau
+    // Extrait tous les éléments correspondant au motif
+
+════════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,132 @@
+# Project Rules for AI Agents
+
+## Overview
+
+Next.js 16 App Router educational app for step-by-step algorithm execution with memory visualization. All UI is in **French**.
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router, RSC), React 19
+- **Language**: TypeScript (strict mode), `target: ES6`, `jsx: react-jsx`
+- **Styling**: Tailwind CSS v4, `tw-animate-css`, `@theme inline` directive, OKLCH colors
+- **UI Library**: shadcn/ui (new-york style, neutral base), Radix UI primitives, `class-variance-authority` (cva), `lucide-react` icons
+- **Path alias**: `@/*` → `./*`
+- **Package manager**: npm (has both `package-lock.json` and `pnpm-lock.yaml`)
+- **Fonts**: Geist (sans), Geist Mono (monospace) via `next/font/google`
+
+## Build & Lint
+
+- `npm run dev` — development server
+- `npm run build` — production build
+- `npm run lint` — ESLint
+
+## Project Structure
+
+```
+app/                  # Next.js App Router pages
+  layout.tsx          # Root layout (html lang="fr")
+  page.tsx            # Main page: state machine (home / level exec / custom mode)
+  globals.css         # Tailwind v4 theme variables (light + dark)
+components/           # Custom components
+  ui/                 # shadcn/ui primitives (60+ files)
+hooks/                # Custom hooks (use-toast, use-mobile)
+lib/                  # Core logic
+  algorithms.ts       # 3 predefined levels + step-through engine
+  codeParser.ts       # French pseudocode parser
+  codeExecutor.ts     # Execution engine
+public/               # Static assets (favicons, placeholders)
+```
+
+## Coding Conventions
+
+### General
+
+- No JSDoc comments unless documenting complex public API
+- Prefer `export function Component()` over arrow function exports
+- Use `interface` over `type` for component props
+- All UI text in **French** (buttons, labels, errors, placeholders)
+- String matching in `codes.includes(...)` style (simple, not regex-heavy unless parsing)
+
+### Components
+
+- Client components: `'use client';` at top
+- Props defined as inline `interface ComponentNameProps` above the component
+- Default exports for pages, named exports for components
+- shadcn/ui primitives use `React.forwardRef` + `cva` + `cn()`
+- Use `cn()` from `@/lib/utils` for class merging (never raw template strings for conditional classes)
+
+### Tailwind CSS v4
+
+- Use `@theme inline` block for theme tokens (see `app/globals.css`)
+- Dark mode via `.dark` class and `@custom-variant dark (&:is(.dark *));`
+- CSS variables in OKLCH color space
+- No `tailwind.config.js` — all config is in CSS
+
+### Core Library (`lib/`)
+
+- **Parser** (`codeParser.ts`): Regex-based, French keywords (`Algorithme`, `Début`, `Fin`, `Lire`, `Écrire`, `Variable`, `Constant`)
+- **Validator** (`codeValidator.ts`): Semantic checks (undefined variables, division by zero, line count warnings)
+- **Executor** (`codeExecutor.ts`): Line-by-line execution, uses `Function('"use strict"; return (expr)')()` for safe expression evaluation. State is immutable (spread into new objects)
+- **Predefined algorithms** (`algorithms.ts`): Simple pattern matching, not the general executor pipeline
+- When adding new features to the custom code pipeline, update all 3 files (parser → validator → executor)
+
+### Hooks
+
+- `hooks/use-toast.ts` and `hooks/use-mobile.ts` are duplicated in `components/ui/` — keep both in sync if modified
+
+## Pseudocode Syntax (French)
+
+```algo
+Algorithme Nom_De_L_Algorithme
+   Variable :
+            nom_variable1 : Type
+            nom_variable1 : Type
+   Constant :
+            NOM_CONST : Type ← valeur
+Début
+    Lire(variable)
+    variable ← expression
+    Écrire(variable)
+Fin
+```
+
+1. GLOBAL STRUCTURE:
+
+```algo
+Algorithme Nom_De_L_Algorithme
+  Variable : nom_variable : Type
+  Constant: CONSTANT_NAME:type <- const_value
+Début
+  // Instructions
+Fin
+```
+
+1. BASIC INSTRUCTIONS:
+   - Assignment: Use the left arrow symbol: `Variable ← Expression`
+   - Input/Read: `Lire(variable)`
+   - Output/Write: `Écrire("Text", variable)`
+2. CONDITIONAL STRUCTURES:
+
+```algo
+Si condition ALORS
+  // Instructions
+Sinon Si autre_condition ALORS
+  // Instructions
+Sinon
+  // Instructions
+Fin Si
+```
+
+1. LOOP STRUCTURES:
+   - For Loop:
+
+      ```algo
+      Pour variable Allant_de debut À fin FAIRE
+        // Instructions
+      Fin Pour
+      ```
+
+   - While Loop: Tant que condition FAIRE // Instructions Fin Tant que
+   - Repeat-Until Loop: Répéter // Instructions Jusqu'à condition
+
+## Do Not

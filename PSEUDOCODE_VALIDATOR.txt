@@ -1,0 +1,312 @@
+════════════════════════════════════════════════════════════════════════════════
+PSEUDOCODE: VALIDATEUR DE CODE (CODE VALIDATOR)
+════════════════════════════════════════════════════════════════════════════════
+
+Description: Valide le code parsé pour détecter:
+- Les erreurs de syntaxe déjà trouvées par le parser
+- Les variables non définies avant utilisation
+- Les divisions par zéro possibles
+- Les avertissements (boucles infinies potentielles)
+
+────────────────────────────────────────────────────────────────────────────────
+ALGORITHME PRINCIPAL: ValiderCode(code : Chaîne) : RésultatValidation
+────────────────────────────────────────────────────────────────────────────────
+
+Algorithme ValiderCode
+Variables :
+    code : Chaîne
+    algorithmeParséе : AlgorithmeParséе
+    erreurs : Tableau de Chaîne
+    avertissements : Tableau de Chaîne
+    variablesDefinies : Ensemble de Chaîne
+    index : Entier
+    ligneCourante : LigneParséе
+    variablesUtilisées : Tableau de Chaîne
+    nombreDeLignesNonVides : Entier
+
+Paramètres : code (Chaîne)
+Retourne : RésultatValidation
+
+Début
+    // ÉTAPE 1: Parser le code d'abord
+    algorithmeParséе ← AnalyserCode(code)
+    
+    // ÉTAPE 2: Copier les erreurs déjà trouvées par le parser
+    erreurs ← CopieDuTableau(algorithmeParséе.erreurs)
+    avertissements ← Tableau Vide
+    
+    // ÉTAPE 3: Initialiser l'ensemble des variables définies
+    variablesDefinies ← Ensemble Vide
+    
+    // ÉTAPE 4: Parcourir les lignes parsées pour valider
+    index ← 0
+    nombreDeLignesNonVides ← 0
+    
+    Tant que index < Longueur(algorithmeParséе.lignes) FAIRE
+        ligneCourante ← algorithmeParséе.lignes[index]
+        
+        // Compter les lignes non vides
+        Si ligneCourante.type ≠ "vide" ALORS
+            nombreDeLignesNonVides ← nombreDeLignesNonVides + 1
+        Fin Si
+        
+        // Cas 1: Opération d'entrée (Lire variable)
+        Si ligneCourante.type = "entrée" ALORS
+            Si ligneCourante.variable ≠ null ALORS
+                AjouteAuEnsemble(variablesDefinies, ligneCourante.variable)
+            Fin Si
+        
+        // Cas 2: Opération d'assignation (var ← expression)
+        Sinon Si ligneCourante.type = "assignation" ALORS
+            Si ligneCourante.variable ≠ null ALORS
+                AjouteAuEnsemble(variablesDefinies, ligneCourante.variable)
+                
+                // Vérifier que l'expression n'utilise que des variables définies
+                Si ligneCourante.expression ≠ null ALORS
+                    variablesUtilisées ← ExtraireVariablesDeExpressionPourParser(ligneCourante.expression)
+                    ValiderVariablesUtilisées(
+                        variablesUtilisées,
+                        variablesDefinies,
+                        ligneCourante.numéroLigne,
+                        erreurs
+                    )
+                Fin Si
+            Fin Si
+        
+        // Cas 3: Opération de sortie (Écrire expression)
+        Sinon Si ligneCourante.type = "sortie" ALORS
+            Si ligneCourante.expression ≠ null ALORS
+                // Vérifier que l'expression n'utilise que des variables définies
+                variablesUtilisées ← ExtraireVariablesDeExpressionPourParser(ligneCourante.expression)
+                ValiderVariablesUtilisées(
+                    variablesUtilisées,
+                    variablesDefinies,
+                    ligneCourante.numéroLigne,
+                    erreurs
+                )
+            Fin Si
+        Fin Si
+        
+        index ← index + 1
+    Fin Tant que
+    
+    // ÉTAPE 5: Vérifier les avertissements
+    Si nombreDeLignesNonVides > 100 ALORS
+        AjouteAuTableau(avertissements,
+            "Cet algorithme contient beaucoup de lignes. Attention aux boucles infinies.")
+    Fin Si
+    
+    // ÉTAPE 6: Retourner le résultat de validation
+    Retourner {
+        estValide : (Longueur(erreurs) = 0),
+        erreurs : erreurs,
+        avertissements : avertissements
+    }
+Fin
+
+
+────────────────────────────────────────────────────────────────────────────────
+FONCTION AUXILIAIRE: ValiderVariablesUtilisées(...)
+────────────────────────────────────────────────────────────────────────────────
+
+Algorithme ValiderVariablesUtilisées
+Variables :
+    variablesUtilisées : Tableau de Chaîne
+    variablesDefinies : Ensemble de Chaîne
+    numéroLigne : Entier
+    erreurs : Tableau de Chaîne
+    index : Entier
+    nomVariable : Chaîne
+
+Paramètres :
+    variablesUtilisées (Tableau de Chaîne)
+    variablesDefinies (Ensemble de Chaîne)
+    numéroLigne (Entier)
+    erreurs (Tableau de Chaîne)
+
+Retourne : Néant
+
+Début
+    // ÉTAPE 1: Vérifier que chaque variable utilisée a été définie
+    index ← 0
+    Tant que index < Longueur(variablesUtilisées) FAIRE
+        nomVariable ← variablesUtilisées[index]
+        
+        // Vérifier si la variable est dans les définies
+        Si NON EstDansEnsemble(variablesDefinies, nomVariable) ALORS
+            // Ajouter une erreur
+            AjouteAuTableau(erreurs,
+                Concaténer("La variable \"", nomVariable, 
+                "\" n'a pas été définie avant la ligne ", numéroLigne))
+        Fin Si
+        
+        index ← index + 1
+    Fin Tant que
+Fin
+
+
+────────────────────────────────────────────────────────────────────────────────
+FONCTION: ValiderExpression(expression : Chaîne, variablesDefinies : Ensemble) : RésultatValidationExpression
+────────────────────────────────────────────────────────────────────────────────
+
+Algorithme ValiderExpression
+Variables :
+    expression : Chaîne
+    variablesDefinies : Ensemble de Chaîne
+    variablesUtilisées : Tableau de Chaîne
+    index : Entier
+    nomVariable : Chaîne
+    estValide : Booléen
+
+Paramètres : 
+    expression (Chaîne)
+    variablesDefinies (Ensemble de Chaîne)
+
+Retourne : RésultatValidationExpression
+
+Début
+    // ÉTAPE 1: Extraire les variables de l'expression
+    variablesUtilisées ← ExtraireVariablesDeExpressionPourParser(expression)
+    estValide ← Vrai
+    
+    // ÉTAPE 2: Vérifier chaque variable utilisée
+    index ← 0
+    Tant que index < Longueur(variablesUtilisées) ET estValide = Vrai FAIRE
+        nomVariable ← variablesUtilisées[index]
+        
+        // Vérifier si la variable est définie
+        Si NON EstDansEnsemble(variablesDefinies, nomVariable) ALORS
+            estValide ← Faux
+            Retourner {
+                estValide : Faux,
+                erreur : Concaténer("La variable \"", nomVariable, "\" n'a pas été définie")
+            }
+        Fin Si
+        
+        index ← index + 1
+    Fin Tant que
+    
+    // ÉTAPE 3: Si toutes les variables sont valides
+    Retourner { estValide : Vrai }
+Fin
+
+
+────────────────────────────────────────────────────────────────────────────────
+FONCTION: Détecter DivisionParZéro(expression : Chaîne, mémoire : Dictionnaire) : Booléen
+────────────────────────────────────────────────────────────────────────────────
+
+Algorithme Détecter DivisionParZéro
+Variables :
+    expression : Chaîne
+    mémoire : Dictionnaire (Chaîne → Nombre)
+    motif : Chaîne ← "/\s*(\d+|[a-zA-Z_]\w*)/g"  // Regex pour déterminer /valeur
+    correspondances : Tableau
+    diviseur : Chaîne
+    valeurDiviseur : Nombre
+    index : Entier
+    estNombre : Booléen
+
+Paramètres :
+    expression (Chaîne)
+    mémoire (Dictionnaire)
+
+Retourne : Booléen (Vrai si division par zéro détectée)
+
+Début
+    // ÉTAPE 1: Trouver tous les diviseurs dans l'expression
+    correspondances ← ExtraireAvecRegex(expression, motif)
+    
+    // ÉTAPE 2: Parcourir chaque diviseur trouvé
+    index ← 0
+    Tant que index < Longueur(correspondances) FAIRE
+        diviseur ← correspondances[index]
+        
+        // ÉTAPE 2.1: Déterminer si c'est un nombre ou une variable
+        estNombre ← EstUnNombre(diviseur)
+        
+        Si estNombre ALORS
+            // C'est un nombre littéral
+            valeurDiviseur ← ConvertirEnNombre(diviseur)
+        Sinon
+            // C'est une variable - récupérer sa valeur de la mémoire
+            Si diviseur ∈ mémoire ALORS
+                valeurDiviseur ← mémoire[diviseur]
+            Sinon
+                // Variable non définie - laisser la validation de variables s'en charger
+                valeurDiviseur ← -1  // Valeur par défaut (non zéro)
+            Fin Si
+        Fin Si
+        
+        // ÉTAPE 2.2: Vérifier si le diviseur est zéro
+        Si valeurDiviseur = 0 ALORS
+            Retourner Vrai  // Division par zéro détectée
+        Fin Si
+        
+        index ← index + 1
+    Fin Tant que
+    
+    // ÉTAPE 3: Aucune division par zéro
+    Retourner Faux
+Fin
+
+
+════════════════════════════════════════════════════════════════════════════════
+STRUCTURES DE DONNÉES
+════════════════════════════════════════════════════════════════════════════════
+
+Structure RésultatValidation
+    estValide : Booléen                     // true si aucune erreur
+    erreurs : Tableau de Chaîne             // Erreurs trouvées
+    avertissements : Tableau de Chaîne      // Avertissements non bloquants
+Fin Structure
+
+Structure RésultatValidationExpression
+    estValide : Booléen         // true si l'expression est valide
+    erreur : Chaîne            // Message d'erreur (le cas échéant)
+Fin Structure
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTIONS AUXILIAIRES IMPORTÉES
+════════════════════════════════════════════════════════════════════════════════
+
+// Du module Parser:
+Fonction AnalyserCode(code : Chaîne) : AlgorithmeParséе
+    // Parse le code et retourne les lignes structurées
+
+Fonction ExtraireVariablesDeExpressionPourParser(expression : Chaîne) : Tableau de Chaîne
+    // Extrait les noms de variables d'une expression
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTIONS AUXILIAIRES UTILITAIRES
+════════════════════════════════════════════════════════════════════════════════
+
+Fonction CopieDuTableau(tableau : Tableau) : Tableau
+    // Crée une copie superficielle du tableau
+
+Fonction AjouteAuTableau(tableau : Tableau, élément : quelconque) : Néant
+    // Ajoute un élément à la fin du tableau
+
+Fonction AjouteAuEnsemble(ensemble : Ensemble, élément : quelconque) : Néant
+    // Ajoute un élément à l'ensemble
+
+Fonction EstDansEnsemble(ensemble : Ensemble, élément : quelconque) : Booléen
+    // Vérifie l'appartenance à un ensemble
+
+Fonction EstUnNombre(texte : Chaîne) : Booléen
+    // Vérifie si la chaîne représente un nombre
+
+Fonction ConvertirEnNombre(texte : Chaîne) : Nombre
+    // Convertit une chaîne en nombre
+
+Fonction Longueur(tableau : Tableau) : Entier
+    // Retourne la taille d'un tableau
+
+Fonction ExtraireAvecRegex(texte : Chaîne, motif : Chaîne) : Tableau
+    // Extrait les éléments correspondant au motif
+
+Fonction Concaténer(...args : Chaîne) : Chaîne
+    // Concatène plusieurs chaînes
+
+════════════════════════════════════════════════════════════════════════════════

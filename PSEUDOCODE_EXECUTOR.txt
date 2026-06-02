@@ -1,0 +1,513 @@
+════════════════════════════════════════════════════════════════════════════════
+PSEUDOCODE: MOTEUR D'EXÉCUTION (CODE EXECUTOR)
+════════════════════════════════════════════════════════════════════════════════
+
+Description: Exécute le code parsé et validé ligne par ligne, gère l'état
+de la mémoire, traite les entrées/sorties, et retourne les résultats.
+
+────────────────────────────────────────────────────────────────────────────────
+CONSTANTES GLOBALES
+────────────────────────────────────────────────────────────────────────────────
+
+Constant : CONSTANTES : Dictionnaire
+    CONSTANTES["PI"] ← 3.141592653589793
+    CONSTANTES["e"] ← 2.718281828459045
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTION: InitialiserExécution(code : Chaîne, valeursInitiales : Dictionnaire) : RésultatExécution
+════════════════════════════════════════════════════════════════════════════════
+
+Algorithme InitialiserExécution
+Variables :
+    code : Chaîne
+    valeursInitiales : Dictionnaire (Chaîne → Nombre)
+    algorithmeParséе : AlgorithmeParséе
+    mémoire : Dictionnaire (Chaîne → Nombre)
+    indexConstantes : Chaîne
+    succès : Booléen
+
+Paramètres :
+    code (Chaîne)
+    valeursInitiales (Dictionnaire) [optionnel]
+
+Retourne : RésultatExécution
+
+Début
+    // ÉTAPE 1: Parser le code
+    algorithmeParséе ← AnalyserCode(code)
+    
+    // ÉTAPE 2: Vérifier s'il y a des erreurs de syntaxe
+    Si NON algorithmeParséе.estValide ALORS
+        Retourner {
+            succès : Faux,
+            état : {
+                ligneCourante : 0,
+                mémoire : (valeursInitiales SI valeursInitiales ≠ null SINON {}),
+                sorties : Tableau Vide,
+                estTerminé : Vrai,
+                erreur : algorithmeParséе.erreurs[0]
+            },
+            erreur : algorithmeParséе.erreurs[0]
+        }
+    Fin Si
+    
+    // ÉTAPE 3: Initialiser la mémoire avec les constantes
+    mémoire ← Dictionnaire Vide
+    
+    // Ajouter les constantes
+    index_constantes ← 0
+    Pour chaque clé dans CONSTANTES FAIRE
+        mémoire[clé] ← CONSTANTES[clé]
+    Fin Pour
+    
+    // ÉTAPE 4: Ajouter les valeurs initiales à la mémoire
+    Si valeursInitiales ≠ null ALORS
+        Pour chaque clé dans valeursInitiales FAIRE
+            mémoire[clé] ← valeursInitiales[clé]
+        Fin Pour
+    Fin Si
+    
+    // ÉTAPE 5: Retourner l'état initial d'exécution
+    Retourner {
+        succès : Vrai,
+        état : {
+            ligneCourante : 0,
+            mémoire : mémoire,
+            sorties : Tableau Vide,
+            estTerminé : Faux
+        }
+    }
+Fin
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTION: ExécuterLigne(état : ÉtatExécution, code : Chaîne) : RésultatExécution
+════════════════════════════════════════════════════════════════════════════════
+
+Algorithme ExécuterLigne
+Variables :
+    état : ÉtatExécution
+    code : Chaîne
+    algorithmeParséе : AlgorithmeParséе
+    lignes : Tableau de LigneParséе
+    indexLigneActuelle : Entier
+    ligneCourante : LigneParséе
+    nouvelÉtat : ÉtatExécution
+    résultatÉvaluation : RésultatÉvaluation
+    validation : RésultatValidationExpression
+    variablesUtilisées : Tableau de Chaîne
+    divisonParZéroDetectée : Booléen
+    messageErreur : Chaîne
+
+Paramètres :
+    état (ÉtatExécution)
+    code (Chaîne)
+
+Retourne : RésultatExécution
+
+Début
+    // ÉTAPE 1: Parser le code
+    algorithmeParséе ← AnalyserCode(code)
+    
+    // ÉTAPE 2: Vérifier les erreurs de parsing
+    Si NON algorithmeParséе.estValide ALORS
+        Retourner {
+            succès : Faux,
+            état : {
+                ...état,
+                erreur : algorithmeParséе.erreurs[0],
+                estTerminé : Vrai
+            },
+            erreur : algorithmeParséе.erreurs[0]
+        }
+    Fin Si
+    
+    // ÉTAPE 3: Récupérer la liste des lignes
+    lignes ← algorithmeParséе.lignes
+    
+    // ÉTAPE 4: Initialiser le nouvel état
+    nouvelÉtat ← {
+        ligneCourante : état.ligneCourante,
+        mémoire : CopieDuDictionnaire(état.mémoire),
+        sorties : CopieDuTableau(état.sorties)
+    }
+    
+    // ÉTAPE 5: Trouver la prochaine ligne non-vide
+    indexLigneActuelle ← état.ligneCourante
+    Tant que indexLigneActuelle < Longueur(lignes) 
+        ET lignes[indexLigneActuelle].type = "vide" FAIRE
+        indexLigneActuelle ← indexLigneActuelle + 1
+    Fin Tant que
+    
+    // ÉTAPE 6: Vérifier si on a atteint la fin du code
+    Si indexLigneActuelle ≥ Longueur(lignes) ALORS
+        Retourner {
+            succès : Vrai,
+            état : {
+                ...nouvelÉtat,
+                estTerminé : Vrai
+            }
+        }
+    Fin Si
+    
+    // ÉTAPE 7: Récupérer la ligne courante
+    ligneCourante ← lignes[indexLigneActuelle]
+    
+    // ÉTAPE 8: Exécuter selon le type de ligne
+    Essayer
+        Si ligneCourante.type = "entrée" ALORS
+            // Les entrées sont gérées par la fonction handleInput()
+            // On passe simplement à la ligne suivante
+            nouvelÉtat.ligneCourante ← indexLigneActuelle + 1
+        
+        Sinon Si ligneCourante.type = "assignation" ALORS
+            // Cas: variable ← expression
+            
+            // ÉTAPE 8.1: Vérifier les paramètres de la ligne
+            Si ligneCourante.variable = null OU ligneCourante.expression = null ALORS
+                Lever Erreur("Erreur interne: assignation invalide")
+            Fin Si
+            
+            // ÉTAPE 8.2: Vérifier la division par zéro
+            divisonParZéroDetectée ← Détecter DivisionParZéro(ligneCourante.expression, nouvelÉtat.mémoire)
+            Si divisonParZéroDetectée ALORS
+                messageErreur ← Concaténer("Division par zéro à la ligne ", ligneCourante.numéroLigne)
+                Lever Erreur(messageErreur)
+            Fin Si
+            
+            // ÉTAPE 8.3: Valider les variables utilisées
+            validation ← ValiderExpression(ligneCourante.expression, 
+                                          CréerEnsembleDepuisDictionnaire(nouvelÉtat.mémoire))
+            Si NON validation.estValide ALORS
+                messageErreur ← Concaténer(validation.erreur, " à la ligne ", ligneCourante.numéroLigne)
+                Lever Erreur(messageErreur)
+            Fin Si
+            
+            // ÉTAPE 8.4: Évaluer l'expression
+            résultatÉvaluation ← ÉvaluerExpression(ligneCourante.expression, nouvelÉtat.mémoire)
+            Si résultatÉvaluation.erreur ≠ null ALORS
+                Lever Erreur(résultatÉvaluation.erreur)
+            Fin Si
+            
+            // ÉTAPE 8.5: Stocker le résultat dans la mémoire
+            nouvelÉtat.mémoire[ligneCourante.variable] ← résultatÉvaluation.valeur
+            nouvelÉtat.ligneCourante ← indexLigneActuelle + 1
+        
+        Sinon Si ligneCourante.type = "sortie" ALORS
+            // Cas: Écrire expression
+            
+            // ÉTAPE 8.1: Vérifier les paramètres
+            Si ligneCourante.expression = null ALORS
+                Lever Erreur("Erreur interne: expression d'output invalide")
+            Fin Si
+            
+            // ÉTAPE 8.2: Valider les variables utilisées
+            validation ← ValiderExpression(ligneCourante.expression,
+                                          CréerEnsembleDepuisDictionnaire(nouvelÉtat.mémoire))
+            Si NON validation.estValide ALORS
+                messageErreur ← Concaténer(validation.erreur, " à la ligne ", ligneCourante.numéroLigne)
+                Lever Erreur(messageErreur)
+            Fin Si
+            
+            // ÉTAPE 8.3: Évaluer l'expression
+            résultatÉvaluation ← ÉvaluerExpression(ligneCourante.expression, nouvelÉtat.mémoire)
+            Si résultatÉvaluation.erreur ≠ null ALORS
+                Lever Erreur(résultatÉvaluation.erreur)
+            Fin Si
+            
+            // ÉTAPE 8.4: Ajouter le résultat aux sorties
+            AjouteAuTableau(nouvelÉtat.sorties, ConvertirEnChaîne(résultatÉvaluation.valeur))
+            nouvelÉtat.ligneCourante ← indexLigneActuelle + 1
+        Fin Si
+        
+        // ÉTAPE 9: Retourner le résultat avec succès
+        Retourner {
+            succès : Vrai,
+            état : nouvelÉtat
+        }
+    
+    Attraper (erreur)
+        // Gestion des erreurs
+        nouvelÉtat.erreur ← ConvertirErreurEnChaîne(erreur)
+        nouvelÉtat.estTerminé ← Vrai
+        Retourner {
+            succès : Faux,
+            état : nouvelÉtat,
+            erreur : nouvelÉtat.erreur
+        }
+    Fin Essayer
+Fin
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTION: TraiterEntrée(état : ÉtatExécution, code : Chaîne, valeur : Chaîne) : RésultatExécution
+════════════════════════════════════════════════════════════════════════════════
+
+Algorithme TraiterEntrée
+Variables :
+    état : ÉtatExécution
+    code : Chaîne
+    valeur : Chaîne
+    algorithmeParséе : AlgorithmeParséе
+    lignes : Tableau de LigneParséе
+    indexLigneActuelle : Entier
+    ligneCourante : LigneParséе
+    nouvelÉtat : ÉtatExécution
+    valeurNumérique : Nombre
+    messageErreur : Chaîne
+
+Paramètres :
+    état (ÉtatExécution)
+    code (Chaîne)
+    valeur (Chaîne)
+
+Retourne : RésultatExécution
+
+Début
+    // ÉTAPE 1: Parser le code
+    algorithmeParséе ← AnalyserCode(code)
+    lignes ← algorithmeParséе.lignes
+    
+    // ÉTAPE 2: Trouver la ligne courante
+    indexLigneActuelle ← état.ligneCourante
+    
+    // ÉTAPE 3: Vérifier qu'on n'a pas atteint la fin
+    Si indexLigneActuelle ≥ Longueur(lignes) ALORS
+        Retourner {
+            succès : Faux,
+            état : { ...état, estTerminé : Vrai },
+            erreur : "Déjà à la fin de l'algorithme"
+        }
+    Fin Si
+    
+    // ÉTAPE 4: Récupérer la ligne courante
+    ligneCourante ← lignes[indexLigneActuelle]
+    
+    // ÉTAPE 5: Vérifier que la ligne courante est une opération d'entrée
+    Si ligneCourante.type ≠ "entrée" ALORS
+        Retourner {
+            succès : Faux,
+            état : { ...état, estTerminé : Vrai },
+            erreur : "Pas d'opération Lire en attente"
+        }
+    Fin Si
+    
+    // ÉTAPE 6: Vérifier que la variable existe
+    Si ligneCourante.variable = null ALORS
+        Retourner {
+            succès : Faux,
+            état : { ...état, estTerminé : Vrai },
+            erreur : "Erreur interne: variable invalide"
+        }
+    Fin Si
+    
+    // ÉTAPE 7: Convertir la valeur en nombre
+    valeurNumérique ← ConvertirEnNombre(valeur)
+    Si EstNaN(valeurNumérique) ALORS
+        messageErreur ← Concaténer("\"", valeur, "\" n'est pas un nombre valide")
+        Retourner {
+            succès : Faux,
+            état : { ...état, estTerminé : Vrai },
+            erreur : messageErreur
+        }
+    Fin Si
+    
+    // ÉTAPE 8: Stocker la valeur en mémoire
+    nouvelÉtat ← {
+        ligneCourante : indexLigneActuelle + 1,
+        mémoire : CopieDuDictionnaire(état.mémoire),
+        sorties : CopieDuTableau(état.sorties)
+    }
+    
+    nouvelÉtat.mémoire[ligneCourante.variable] ← valeurNumérique
+    
+    // ÉTAPE 9: Retourner le résultat avec succès
+    Retourner {
+        succès : Vrai,
+        état : nouvelÉtat
+    }
+Fin
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTION: ÉvaluerExpression(expression : Chaîne, mémoire : Dictionnaire) : RésultatÉvaluation
+════════════════════════════════════════════════════════════════════════════════
+
+Algorithme ÉvaluerExpression
+Variables :
+    expression : Chaîne
+    mémoire : Dictionnaire (Chaîne → Nombre)
+    expressionÉvaluable : Chaîne
+    variables : Tableau de Chaîne
+    index : Entier
+    nomVariable : Chaîne
+    motifVariable : Chaîne
+    résultat : Nombre
+
+Paramètres :
+    expression (Chaîne)
+    mémoire (Dictionnaire)
+
+Retourne : RésultatÉvaluation
+
+Début
+    Essayer
+        // ÉTAPE 1: Préparer la chaîne d'expression
+        expressionÉvaluable ← expression
+        
+        // ÉTAPE 2: Extraire toutes les variables de la mémoire
+        variables ← ObtenirClésDictionnaire(mémoire)
+        
+        // ÉTAPE 3: Trier par longueur décroissante pour éviter les remplacements partiels
+        variables ← TrierParLongueurDécroissante(variables)
+        
+        // ÉTAPE 4: Remplacer chaque variable par sa valeur
+        index ← 0
+        Tant que index < Longueur(variables) FAIRE
+            nomVariable ← variables[index]
+            motifVariable ← Concaténer("\b", nomVariable, "\b")  // Limites de mots
+            expressionÉvaluable ← RemplacerAvecRegex(
+                expressionÉvaluable,
+                motifVariable,
+                ConvertirEnChaîne(mémoire[nomVariable])
+            )
+            index ← index + 1
+        Fin Tant que
+        
+        // ÉTAPE 5: Évaluer l'expression (en utilisant un moteur d'évaluation sécurisé)
+        résultat ← ÉvaluerExpressionMathématique(expressionÉvaluable)
+        
+        // ÉTAPE 6: Vérifier que le résultat est un nombre valide
+        Si NON EstUnNombre(résultat) OU EstNaN(résultat) ALORS
+            Retourner {
+                valeur : 0,
+                erreur : "Expression invalide"
+            }
+        Fin Si
+        
+        // ÉTAPE 7: Retourner le résultat
+        Retourner { valeur : résultat }
+    
+    Attraper (erreur)
+        Retourner {
+            valeur : 0,
+            erreur : Concaténer("Expression invalide: ", expression)
+        }
+    Fin Essayer
+Fin
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTION: RéinitialiserExécution(code : Chaîne, valeursInitiales : Dictionnaire) : RésultatExécution
+════════════════════════════════════════════════════════════════════════════════
+
+Algorithme RéinitialiserExécution
+Variables :
+    code : Chaîne
+    valeursInitiales : Dictionnaire
+
+Paramètres :
+    code (Chaîne)
+    valeursInitiales (Dictionnaire) [optionnel]
+
+Retourne : RésultatExécution
+
+Début
+    // ÉTAPE 1: Simplement réappeler InitialiserExécution
+    Retourner InitialiserExécution(code, valeursInitiales)
+Fin
+
+
+════════════════════════════════════════════════════════════════════════════════
+STRUCTURES DE DONNÉES
+════════════════════════════════════════════════════════════════════════════════
+
+Structure ÉtatExécution
+    ligneCourante : Entier                      // Index de la ligne à exécuter (0-based)
+    mémoire : Dictionnaire (Chaîne → Nombre)   // Variables et leurs valeurs
+    sorties : Tableau de Chaîne                 // Résultats des Écrire
+    estTerminé : Booléen                        // true si l'algorithme est fini
+    erreur : Chaîne                             // Message d'erreur (le cas échéant)
+Fin Structure
+
+Structure RésultatExécution
+    succès : Booléen                // true si l'opération a réussi
+    état : ÉtatExécution           // État après exécution
+    erreur : Chaîne                // Message d'erreur (le cas échéant)
+Fin Structure
+
+Structure RésultatÉvaluation
+    valeur : Nombre                 // Résultat de l'expression
+    erreur : Chaîne                // Message d'erreur (le cas échéant)
+Fin Structure
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTIONS AUXILIAIRES IMPORTÉES
+════════════════════════════════════════════════════════════════════════════════
+
+// Du module Parser:
+Fonction AnalyserCode(code : Chaîne) : AlgorithmeParséе
+    // Parse le code et retourne les lignes structurées
+
+// Du module Validator:
+Fonction ValiderExpression(expression : Chaîne, variablesDefinies : Ensemble) : RésultatValidationExpression
+    // Valide qu'une expression n'utilise que des variables définies
+
+Fonction Détecter DivisionParZéro(expression : Chaîne, mémoire : Dictionnaire) : Booléen
+    // Détecte les divisions par zéro potentielles
+
+
+════════════════════════════════════════════════════════════════════════════════
+FONCTIONS AUXILIAIRES UTILITAIRES
+════════════════════════════════════════════════════════════════════════════════
+
+Fonction CopieDuDictionnaire(dict : Dictionnaire) : Dictionnaire
+    // Crée une copie superficielle du dictionnaire
+
+Fonction CopieDuTableau(tableau : Tableau) : Tableau
+    // Crée une copie du tableau
+
+Fonction AjouteAuTableau(tableau : Tableau, élément : quelconque) : Néant
+    // Ajoute un élément à la fin du tableau
+
+Fonction ConvertirEnNombre(texte : Chaîne) : Nombre
+    // Convertit une chaîne en nombre (parseFloat)
+
+Fonction ConvertirEnChaîne(nombre : Nombre) : Chaîne
+    // Convertit un nombre en chaîne
+
+Fonction EstNaN(valeur : quelconque) : Booléen
+    // Vérifie si la valeur est NaN
+
+Fonction EstUnNombre(valeur : quelconque) : Booléen
+    // Vérifie si la valeur est un nombre
+
+Fonction ConvertirErreurEnChaîne(erreur : Erreur) : Chaîne
+    // Convertit une erreur en message texte
+
+Fonction CréerEnsembleDepuisDictionnaire(dict : Dictionnaire) : Ensemble
+    // Extrait les clés du dictionnaire comme ensemble
+
+Fonction ObtenirClésDictionnaire(dict : Dictionnaire) : Tableau de Chaîne
+    // Récupère tous les noms de clés du dictionnaire
+
+Fonction TrierParLongueurDécroissante(tableau : Tableau de Chaîne) : Tableau de Chaîne
+    // Trie les chaînes par longueur (longest first)
+
+Fonction RemplacerAvecRegex(texte : Chaîne, motif : Chaîne, remplacement : Chaîne) : Chaîne
+    // Remplace les correspondances du motif par le remplacement
+
+Fonction ÉvaluerExpressionMathématique(expression : Chaîne) : Nombre
+    // Évalue une expression mathématique sécurisée
+    // Utilise un moteur d'évaluation qui refuse eval() direct
+    // (Par exemple: Function('"use strict"; return (' + expression + ')')())
+
+Fonction Longueur(tableau : Tableau) : Entier
+    // Retourne la taille d'un tableau
+
+Fonction Concaténer(...args : Chaîne) : Chaîne
+    // Concatène plusieurs chaînes
+
+════════════════════════════════════════════════════════════════════════════════
