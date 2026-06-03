@@ -309,8 +309,8 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             className="neon-card-pink rounded-xl px-4 py-3"
           >
-            <p className="font-display font-bold text-pink-300 text-sm mb-1 uppercase tracking-widest">⚠ Erreurs :</p>
-            <ul className="list-disc list-inside text-sm space-y-0.5 text-pink-100/80 font-mono">
+            <p className="font-display font-bold text-[#dc2626] text-sm mb-1 uppercase tracking-widest">⚠ Erreurs :</p>
+            <ul className="list-disc list-inside text-sm space-y-0.5 text-[#0f172a] font-mono">
               {errors.map((error, idx) => (
                 <li key={idx}>{error}</li>
               ))}
@@ -323,10 +323,10 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="relative flex gap-0 flex-1 bg-[#0a0a12] rounded-2xl overflow-hidden border border-cyan-500/20 shadow-[0_0_24px_rgba(0,245,255,0.08),inset_0_0_24px_rgba(0,245,255,0.02)]"
+        className="relative flex gap-0 flex-1 bg-white rounded-2xl overflow-hidden border border-[#d1d5db] shadow-sm"
         data-tour="editor"
       >
-        <div className="bg-black/40 text-cyan-300/40 py-4 text-right font-mono select-none w-14 shrink-0 overflow-hidden leading-[1.6em] text-sm border-r border-cyan-500/10">
+        <div className="bg-[#f1f5f9] text-[#94a3b8] py-4 text-right font-mono select-none w-14 shrink-0 overflow-hidden leading-[1.6em] text-sm border-r border-[#d1d5db]">
           {Array.from({ length: lineCount }, (_, i) => {
             const isAnalyzingLine = analyzingLine === i;
             const isOk = analyzedOkLines?.has(i) ?? false;
@@ -338,16 +338,16 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
 
             let lineClass = 'h-[1.6em] leading-[1.6em] flex items-center justify-end gap-1.5 px-3';
             if (isErrorHighlight) {
-              lineClass += ' bg-pink-500/20 text-pink-300 font-bold';
+              lineClass += ' bg-[#fef2f2] text-[#dc2626] font-bold';
             } else if (isAnalyzingLine) {
-              lineClass += ' bg-emerald-500/20 text-emerald-300 font-bold';
+              lineClass += ' bg-[#ecfdf5] text-[#059669] font-bold';
             } else if (isOk) {
-              lineClass += ' text-emerald-400/60';
+              lineClass += ' text-[#059669]';
             } else if (currentLine === i) {
-              lineClass += ' text-cyan-300 font-bold';
+              lineClass += ' text-[#2563eb] font-bold';
             }
             if (hasInlineError) {
-              lineClass += ' text-pink-400/70 border-l-2 border-pink-400/80';
+              lineClass += ' text-[#dc2626] border-l-2 border-[#dc2626]';
             }
             return (
               <div
@@ -370,14 +370,14 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
                   <motion.span
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="inline-flex items-center justify-center w-5 h-5 text-pink-300 font-bold text-xs leading-none rounded-full bg-pink-500/20 shadow-[0_0_12px_rgba(255,45,120,0.9)] shrink-0"
+                    className="inline-flex items-center justify-center w-5 h-5 text-[#dc2626] font-bold text-xs leading-none rounded-full bg-[#fef2f2] shrink-0"
                     title={errorMsg}
                   >
                     ✕
                   </motion.span>
                 )}
                 {hasBreakpoint && (
-                  <span className="text-pink-400 drop-shadow-[0_0_6px_rgba(255,45,120,0.9)] text-xs mr-0.5">●</span>
+                  <span className="text-[#dc2626] text-xs mr-0.5">●</span>
                 )}
                 {i + 1}
               </div>
@@ -396,7 +396,7 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.5 }}
-              className="absolute top-4 left-4 right-4 font-mono text-sm leading-[1.6em] text-cyan-300/40 pointer-events-none select-none whitespace-pre"
+              className="absolute top-4 left-4 right-4 font-mono text-sm leading-[1.6em] text-[#9ca3af] pointer-events-none select-none whitespace-pre"
             >
               {ghostPlaceholder.split('\n').map((l, i) => (
                 <div key={i}>{l || ' '}</div>
@@ -411,7 +411,7 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
             onFocus={() => setHasFocus(true)}
             onBlur={() => setHasFocus(false)}
             readOnly={readOnly}
-            className="relative w-full h-full bg-transparent text-transparent caret-cyan-300 font-mono text-sm py-4 px-4 outline-none resize-none border-none leading-[1.6em]"
+            className="relative w-full h-full bg-transparent text-transparent caret-[#0f172a] font-mono text-sm py-4 px-4 outline-none resize-none border-none leading-[1.6em]"
             placeholder={ghostPlaceholder ? '' : 'Écris ton algorithme ici...'}
             spellCheck="false"
             style={{ WebkitTextFillColor: 'transparent' }}
@@ -419,7 +419,7 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
         </div>
         {showSuggestions && suggestions.length > 0 && (
           <div
-            className="absolute z-50 left-14 right-4 bottom-2 bg-[#0a0a12] border border-cyan-500/30 rounded-xl shadow-[0_0_24px_rgba(0,245,255,0.15)] overflow-hidden"
+            className="absolute z-50 left-14 right-4 bottom-2 bg-white border border-[#d1d5db] rounded-xl shadow-lg overflow-hidden"
             onMouseDown={(e) => e.preventDefault()}
           >
             {suggestions.map((kw, i) => (
@@ -427,8 +427,8 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
                 key={kw}
                 className={`px-3 py-1.5 font-mono text-sm cursor-pointer transition-colors ${
                   i === suggestionIndex
-                    ? 'bg-cyan-500/20 text-cyan-200'
-                    : 'text-cyan-100/60 hover:bg-cyan-500/10'
+                    ? 'bg-[#dbeafe] text-[#0f172a]'
+                    : 'text-[#6b7280] hover:bg-[#f1f5f9]'
                 }`}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -449,10 +449,10 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -8, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="fixed z-50 max-w-xs px-3 py-2.5 bg-pink-950/95 border border-pink-400/50 rounded-xl shadow-[0_0_24px_rgba(255,45,120,0.5)] text-xs text-pink-100 pointer-events-none backdrop-blur-sm"
+            className="fixed z-50 max-w-xs px-3 py-2.5 bg-[#1e293b] border border-[#334155] rounded-xl shadow-lg text-xs text-[#f0fdf4] pointer-events-none"
             style={{ left: tooltipPos.x, top: tooltipPos.y }}
           >
-            <div className="font-display font-bold text-pink-300 mb-1 uppercase tracking-wider flex items-center gap-1.5">
+            <div className="font-display font-bold text-[#f0fdf4] mb-1 uppercase tracking-wider flex items-center gap-1.5">
               <span className="text-base leading-none">{getErrorTip(hoveredError.type ?? 'SYNTAX_ERROR').emoji}</span>
               <span>{getErrorTip(hoveredError.type ?? 'SYNTAX_ERROR').title}</span>
             </div>
@@ -460,7 +460,7 @@ export const CodeEditor = forwardRef<CodeEditorRef, CodeEditorProps>(function Co
               {getErrorTip(hoveredError.type ?? 'SYNTAX_ERROR').explanation}
             </div>
             {hoveredError.message && hoveredError.message !== getErrorTip(hoveredError.type ?? 'SYNTAX_ERROR').explanation && (
-              <div className="mt-1.5 pt-1.5 border-t border-pink-400/20 text-pink-200/60 italic text-[11px]">
+              <div className="mt-1.5 pt-1.5 border-t border-[#334155] text-[#94a3b8] italic text-[11px]">
                 Détail : {hoveredError.message}
               </div>
             )}

@@ -1,183 +1,192 @@
-# Algorithm Runner App — Audit
+# Context
 
-## Overview
-
-Educational Next.js 16 (App Router) app for learning algorithms via step-by-step
-pseudocode execution with memory visualization. Supports 6 predefined levels,
-a custom code editor with full parser/executor pipeline, dark/light theme,
-French/English i18n, syntax highlighting, subroutine support, historical debug
-navigation, and export/import of `.algo` files.
+I'm building an educational Next.js 16 (App Router) + React 19 + Tailwind v4 + Framer Motion app for learning algorithms via step-by-step pseudocode execution. The full architecture is described in `AUDIT.md`. The app already works — this prompt adds **two independent features** on top of it.
 
 ---
 
-## Architecture
+## Feature 1 — Fix Hydration Error
 
-```
-┌─ app/page.tsx ─────────────────────────────────────────────────┐
-│  state machine: home → LevelExecution | CustomCodeMode          │
-│  theme toggle (sun/moon), language toggle (FR/EN) in header     │
-└──────────────────────────┬──────────────────────────────────────┘
-                           │
-         ┌─────────────────┼────────────────────┐
-         ▼                 ▼                     ▼
-  LevelSelector      LevelExecution      CustomCodeMode
-  (6 levels grid)    (simple engine,     (full parser pipeline,
-                     step-through)        code editor, debug)
-         │                 │                     │
-         └─────────────────┴─────────────────────┘
-                           │
-              ┌────────────┴────────────┐
-              ▼                         ▼
-        AlgorithmPanel              MemoryPanel
-        (CodeLine with               (variable cards,
-         syntax highlight)            constant badges)
-```
+**Error:** `Hydration failed because the server rendered HTML didn't match the client` at `app/page.tsx:61` on the `<motion.header>` element.
+
+**Root cause:** `framer-motion` renders with `style={{ opacity: 0, transform: "translateY..." }}` on the server but the client hydrates with a different initial state, causing a mismatch. A second mismatch occurs on the `NamePrompt` modal overlay (also a `motion` element rendered conditionally via `!nameDone`).
+
+**Fix:**
+
+1. Wrap `app/page.tsx` (or the component that contains `<motion.header>` and `<NamePrompt>`) in a client-only guard. Add `"use client"` at the top if not already present.
+2. For the `<motion.header>`, replace direct `initial` with a `useEffect`-deferred mount flag:
+
+   ```tsx
+   const [mounted, setMounted] = React.useState(false);
+   React.useEffect(() => setMounted(true), []);
+   // Render a plain <header> (same className, no motion props) until mounted
+   ```
+
+   Once `mounted` is true, switch to `<motion.header>` with the existing animation props.
+3. Apply the same `mounted` guard to any other top-level `motion.*` elements that are conditionally visible at first render (e.g., the `NamePrompt` backdrop overlay).
+4. Do **not** change animation values — only defer them until after hydration.
 
 ---
 
-## File-by-File
+## Feature 2 — Syntax Update: New Algorithmic Keyword Set
 
-### Config & Root
-
-| File | Notes |
-|------|-------|
-| `package.json` | Next.js 16, React 19, Tailwind v4, 30+ Radix UI primitives, shadcn/ui new-york |
-| `next.config.mjs` | `typescript.ignoreBuildErrors: true`, `images.unoptimized: true` |
-| `postcss.config.mjs` | `@tailwindcss/postcss` (Tailwind v4 PostCSS plugin) |
-| `components.json` | shadcn/ui config: new-york, RSC, neutral base |
-| `tsconfig.json` | `strict: true`, `jsx: "react-jsx"`, `@/*` → `./*` |
-
-### App Layer
-
-| File | Size | Purpose |
-|------|------|---------|
-| `app/layout.tsx` | ~30 lines | Root layout. Wraps in `<Providers>`, sets `data-theme="dark"`, Geist fonts, `<html lang="fr">` |
-| `app/providers.tsx` | 14 lines | Composes `ThemeProvider` → `I18nProvider` |
-| `app/globals.css` | ~200 lines | `@theme inline` with dark-default CSS vars, `[data-theme="light"]` overrides, syntax highlight classes, animations (`fadeSlideUp`, `pulseGlow`), custom scrollbar, glass dialog styles |
-| `app/page.tsx` | ~150 lines | Three-mode state machine. Header with mode tabs, theme toggle (sun/moon SVGs), language toggle (FR/EN). Manages `unlockedLevels` set. Renders `LevelSelector`, `LevelExecution`, or `CustomCodeMode` |
-
-### Core Library
-
-| File | Size | Purpose |
-|------|------|---------|
-| `lib/utils.ts` | ~5 lines | `cn()` — `clsx` + `tailwind-merge` |
-| `lib/theme.tsx` | 40 lines | `ThemeProvider` + `useTheme()`. Reads/writes `data-theme` on `<html>`, persists to `localStorage` |
-| `lib/i18n.tsx` | 173 lines | `I18nProvider` + `useI18n()`. FR/EN dictionaries (~85 keys each), persists to `localStorage` |
-| `lib/highlight.ts` | 165 lines | Shared syntax tokenizer. `highlightLine()` → `Segment[]`, `segmentToClassName()`, `segmentToCssClass()`. Handles keywords, types, strings, numbers, comments, operators, assign, booleans, constants, variables |
-| `lib/codeTokenizer.ts` | ~460 lines | Lexer for French algorithmic pseudocode. 35+ token types including `Fonction`/`FinFonction`/`Retourner`, multi-word keywords (`tant que`, `fin si`, `allant de`), special handling for `jusqu'à` |
-| `lib/codeParser.ts` | ~700 lines | Recursive-descent parser. Outputs `ParsedLine[]` with types: `algorithm`, `variable`, `constant`, `begin`, `end`, `input`, `output`, `assignment`, `if`, `else`, `endif`, `while`, `endwhile`, `repeat`, `until`, `for`, `endfor`, `function`, `endfunction`, `return`, `call`, `error`. Tracks function definitions and stack structures (if/while/repeat/for). Returns `ParseResult` with `functions[]` |
-| `lib/codeAnalyzer.ts` | 150 lines | Semantic analysis. Checks variables/constants are defined before use, immutable constants, numeric type safety. `validateExpression()` for runtime checks. Extracts variables from expressions (strips string literals) |
-| `lib/codeExecutor.ts` | ~720 lines | Execution engine. Maintains `ExecutionState` with `memory`, `outputs`, `callStack` (for subroutines), `history` (debug snapshots), `forInitialized`, `stepCount` (MAX_STEPS=10000). Handles array element assignment, function calls with stack frames, input validation against declared types, array bounds checking. `jumpToStep()` for debug timeline navigation |
-| `lib/algorithms.ts` | ~300 lines | 6 predefined levels with `AlgorithmLine[]` format. `executeAlgorithmLine()` for step-through memory updates. `getNextLineIndex()` for control flow (if, for, while). `isMarker()` to skip non-executable lines (Fin Si, Fin Pour, etc.). `evalCondition()` for runtime condition evaluation |
-
-### Components
-
-| File | Purpose |
-|------|---------|
-| `components/LevelSelector.tsx` | Home screen. Grid of 6 level cards + custom mode card. Locked levels shown dimmed with "(Verrouillé)" badge |
-| `components/LevelExecution.tsx` | Level runner. Two phases: input form → step execution with `AlgorithmPanel`, `MemoryPanel`, output panel, `ControlButtons`. Uses `getNextLineIndex()` for dynamic control flow. Tracks `outputs[]` for Écrire display |
-| `components/CustomCodeMode.tsx` | ~530 lines. Full custom editor. Two modes: editing (CodeEditor + syntax guide + Analyze/Execute buttons) and execution (read-only code + step controls + MemoryPanel + debug timeline + export/import buttons). Analyzer errors shown in red alert. Debug history panel shows step snapshots with jump-to-step |
-| `components/AlgorithmPanel.tsx` | Displays pseudocode via `CodeLine[]`. Highlights active line with `bg-primary/15 border-l-2 border-primary`, dims future lines with `opacity-40` |
-| `components/CodeLine.tsx` | Syntax-colored line component. Uses `highlightLine()` from shared tokenizer. Renders `<span>` segments with Tailwind syntax classes (`.syntax-keyword`, `.syntax-type`, etc.) |
-| `components/CodeEditor.tsx` | Textarea with line number gutter, current-line highlight, error overlay. Uses shared `highlightLine()` for transparent overlay coloring. Dark-themed (`bg-editor-bg`) |
-| `components/MemoryPanel.tsx` | Variable state grid. Color-coded cards: emerald (numeric), amber (string), purple (array), blue (constant). Shows value with type badge |
-| `components/InputForm.tsx` | Dynamic form built from `algorithm.inputFields`. Validates numeric/non-numeric input per field type. "Démarrer" button |
-| `components/ControlButtons.tsx` | "Suivant" (Next), "Réinitialiser" (Reset), "Retour" (Back). Disables Next when `canNext` is false, shows "Terminé" when finished |
-| `components/theme-provider.tsx` | Legacy `next-themes` wrapper (shadcn/ui default). Not actively used — `lib/theme.tsx` is the active theme system |
-
-### UI Primitives (`components/ui/`)
-
-60+ shadcn/ui components built on Radix UI primitives using `cva` + `cn()`. Groups:
-
-| Group | Components |
-|-------|-----------|
-| Navigation | breadcrumb, menubar, navigation-menu, pagination, tabs |
-| Overlay | alert-dialog, dialog, drawer, hover-card, popover, sheet, tooltip |
-| Input | checkbox, input, input-otp, input-group, radio-group, select, slider, switch, textarea |
-| Feedback | alert, badge, progress, skeleton, sonner, spinner, toast, toaster |
-| Layout | accordion, card, carousel, collapsible, resizable, scroll-area, separator, sidebar (20+ sub) |
-| Data | calendar, chart, command, context-menu, dropdown-menu, table |
-| Misc | aspect-ratio, avatar, button, button-group, empty, field, form, item, kbd, label, toggle, toggle-group, use-mobile, use-toast |
-
-### Hooks
-
-| File | Notes |
-|------|-------|
-| `hooks/use-toast.ts` | Toast system (external store, reducer, TOAST_LIMIT=1). Duplicated in `components/ui/` |
-| `hooks/use-mobile.ts` | Viewport < 768px via `matchMedia`. Duplicated in `components/ui/` |
-
-### Spec Docs
-
-| File | Content |
-|------|---------|
-| `PSEUDOCODE_PARSER.txt` | 280-line parser design spec (French) |
-| `PSEUDOCODE_VALIDATOR.txt` | 312-line validator design spec |
-| `PSEUDOCODE_EXECUTOR.txt` | 513-line executor design spec |
-
-### Other
-
-`styles/globals.css` — stale duplicate of `app/globals.css` (v0 artifact).
-
----
-
-## Pseudocode Language Support
+Update the parser, tokenizer, highlighter, and executor to support the following new/updated syntax **in addition to** the existing French pseudocode syntax (do not remove existing keywords):
 
 ### Declarations
-`Algorithme nom`, `Variable nom: Type`, `Constant nom: Type = valeur`,
-`Tableau[taille] BaseType`, multi-line declaration blocks (newlines skip).
 
-### Control Flow
-`Si cond Alors ... Sinon ... Fin Si`, `Pour var Allant de début A fin FAIRE ...
-Fin Pour`, `Tant que cond FAIRE ... Fin Tant que`, `Répéter ... Jusqu'à cond`.
+| New syntax | Meaning |
+|---|---|
+| `variable name: type` or `variable name` | Variable declaration (type optional) |
+| `var name: type` or `var name` | Alias for `variable` |
+| `constant name: type <- value` or `constant name <- value` | Constant declaration |
+| `const name: type <- value` or `const name <- value` | Alias for `constant` |
+
+### Assignment operators
+
+- `<=` and `<-` are both valid assignment operators (in addition to existing `←`).
 
 ### I/O
-`Lire(var)`, `Écrire(expr)`.
 
-### Subroutines
-`Fonction nom(params): type ... Retourner expr ... FinFonction`.
-Call stack with frame save/restore, return value capture via `var ← fonction(args)`.
+- `ecrire output` and `ecrire(expression)` → alias for existing `Écrire`
+- `lire variablename` and `lire(variablename)` → alias for existing `Lire`
 
-### Types
-`Entier`, `Réel`, `Chaîne`, `Booléen`, `Tableau[N] BaseType`.
+### Control flow keywords (add as aliases)
 
-### Operators
-`+`, `-`, `×`, `/`, `%`, `←` (assign), `=` (compare), `!=`, `<`, `>`, `<=`, `>=`,
-`Et` (and), `Ou` (or), `Non` (not).
+| New | Existing equivalent |
+|---|---|
+| `si … alors` | `Si … Alors` |
+| `sinon si … alors` | `Sinon Si … Alors` |
+| `sinon` | `Sinon` |
+| `finsi` | `Fin Si` |
+| `tant que … faire` | `Tant que … Faire` |
+| `fintantque` | `Fin Tant que` |
+| `pour … de … à … faire` | `Pour … Allant de … à … Faire` |
+| `finpour` | `Fin Pour` |
+| `repete` | `Répéter` |
+| `jusqua condition` | `Jusqu'à condition` |
+| `continuer` | continue (loop) |
+| `interrompre` | break (loop) |
 
-### Constants
-Built-in: `PI`, `e`. User-defined via `Constant`.
+### Functions
+
+- `fonction name(param: type, ...): returntype … finfonction`
+- `retour value` or `return value` → alias for `Retourner`
+
+### Logical operators (add as aliases)
+
+- `et` → AND, `ou` → OR, `non` → NOT (these are already present; ensure lowercase variants are tokenized)
+
+### Data structures (new)
+
+```
+tableau variablename: type[size]   // fixed-size array
+tableau variablename: type[]       // dynamic array
+liste variablename: type           // list
+dictionnaire variablename: keytype => valuetype  // dictionary
+```
+
+Access via `variablename[index]` or `variablename.key` (existing array access already works for `[index]`).
+
+### Comments
+
+- `// comment` (single-line) — already supported; confirm it is.
+- `/* comment */` (multi-line block) — add if not present.
+
+### Increment / Decrement
+
+- `variablename++` → increment by 1
+- `variablename--` → decrement by 1
+
+**Files to update:**
+
+- `lib/codeTokenizer.ts` — add new token types and keyword aliases (case-insensitive matching for the new lowercase keywords)
+- `lib/codeParser.ts` — map new keyword aliases to existing `ParsedLine` types so the executor needs no changes
+- `lib/highlight.ts` — add new keywords to the syntax highlighter token map
+- `lib/codeAnalyzer.ts` — ensure `variable`/`var`/`constant`/`const` declarations register variables correctly
+- `lib/codeExecutor.ts` — handle `++`/`--` postfix operators, `liste`/`dictionnaire` declarations as new memory types, `continuer`/`interrompre` loop control
 
 ---
 
-## Features Checklist
+## Feature 3 — Memory Panel: Animated Variable/Constant Boxes
 
-| Feature | Status | Notes |
-|---------|--------|-------|
-| 6 levels with control flow | Done | Level4 (For), Level5 (If), Level6 (While) |
-| Custom code editor | Done | Full parser/executor pipeline |
-| Syntax highlighting | Done | Shared tokenizer in `lib/highlight.ts`, `CodeLine` component |
-| Dark/light theme toggle | Done | `data-theme` attribute, persisted |
-| French/English i18n | Done | 85+ keys each, toggle in header |
-| Export/import `.algo` | Done | JSON format with metadata, download + file picker |
-| Debug history / jump | Done | StepSnapshot, timeline panel, `jumpToStep()` |
-| Subroutines | Done | Fonction/Retourner/FinFonction with call stack |
-| Array element assignment | Done | `notes[N] ← val` parsing and execution |
-| String literal isolation | Done | Variable extraction strips quoted strings |
-| Multi-line declarations | Done | Newlines skipped after Variable/Constant keywords |
-| Step limit (10000) | Done | Prevents infinite loops |
-| Input validation | Done | Type checking against declared types |
-| Array bounds checking | Done | Runtime check via `checkArrayBounds()` |
-| Memory visualization | Done | Color-coded cards, constant badges |
-| Output display | Done | `outputs[]` array rendered in execution views |
+### Behavior change: no pre-allocation
+
+The `MemoryPanel` must **not** reserve or render boxes for variables/constants before their declaration line is reached during execution. Before declaration, render nothing (no placeholder, no ghost box). When the declaration line is reached, animate a new box into existence.
+
+### Box creation animation (Framer Motion)
+
+When a variable or constant declaration is executed:
+
+```
+initial: { opacity: 0, scale: 0.6, y: 20 }
+animate: { opacity: 1, scale: 1, y: 0 }
+transition: { type: "spring", stiffness: 260, damping: 20 }
+```
+
+### Value assignment animation (Framer Motion — 3D fill effect)
+
+When a variable is assigned a value for the first time (`variablename <- value`):
+
+1. Animate a "fill" effect: use a pseudo-element or an absolutely-positioned `<motion.div>` inside the box that scales from `scaleY: 0` (bottom) to `scaleY: 1`, colored with the variable's theme color at 30% opacity.
+2. As the fill rises, animate the value text fading in: `opacity: 0 → 1`, `y: 8 → 0`.
+3. On complete, show a ✓ checkmark badge that appears with `scale: 0 → 1.2 → 1` spring animation, then fades out after 1.2s.
+
+### Value update animation
+
+When an existing variable's value changes:
+
+1. First "empty" the box: animate the fill layer `scaleY: 1 → 0` (top-to-bottom drain).
+2. Then re-fill with the new value using the same fill animation as first assignment.
+3. Show ✓ checkmark on complete.
+
+### Constant assignment animation
+
+Same fill animation as variable assignment, but:
+
+- On complete, show a 🔒 lock icon badge instead of ✓, with the same spring scale animation.
+- The lock badge does **not** fade out — it stays visible to indicate immutability.
+- After the animation, the box should have a subtle `ring-2 ring-amber-400/50` style to indicate locked state.
+
+### Variable-to-variable copy animation
+
+When `a <- b` (variable assigned from another variable):
+
+1. Briefly highlight the source variable box with a `box-shadow` pulse (cyan glow, 2 pulses).
+2. Animate a "clone" of the source box: it appears on top of the source box, then translates via `x`/`y` to the destination box position using `useAnimate` or `motion` layout transitions.
+3. The clone "merges" into the destination box (scale 1 → 0.8 → 1 on destination).
+4. Show ✓ checkmark on destination box.
+
+> Note: For the clone translation, you can simplify by using a CSS transition on a temporary overlay element rather than computing exact DOM coordinates — the important thing is the visual metaphor of "copying."
+
+### Expression evaluation animation
+
+When `result <- a + b * 2` (variable assigned from expression involving other variables):
+
+1. Each variable referenced in the expression gets a brief highlight pulse (same cyan glow as above).
+2. The result box does the standard fill animation.
+3. No clone movement needed — just the source highlights + destination fill.
+
+### Implementation notes
+
+- All animations must use **Framer Motion** (`motion.*`, `AnimatePresence`, `useAnimate`).
+- Use `AnimatePresence` with `mode="popLayout"` wrapping the list of memory boxes so removed/added boxes animate correctly.
+- Each box should be a `motion.div` with a unique `key` equal to the variable name.
+- Add a new prop to `MemoryPanel`: `lastAction: { type: 'declare' | 'assign' | 'update' | 'copy' | 'expression', variableName: string, sourceVariable?: string } | null`. The executor/execution components should populate this from the last executed step.
+- The `lastAction` prop drives which animation plays on which box at each step.
+- Animation state (which box is currently animating) should reset to `null` after the animation completes (use `onAnimationComplete` callback).
+
+### Files to update
+
+- `components/MemoryPanel.tsx` — full rewrite with Framer Motion animations
+- `components/LevelExecution.tsx` — pass `lastAction` derived from the last executed `AlgorithmLine`
+- `components/CustomCodeMode.tsx` — pass `lastAction` derived from `ExecutionState` diff between steps
+- `lib/codeExecutor.ts` — optionally add a `lastAction` field to `ExecutionState` so `CustomCodeMode` can read it without diffing manually
 
 ---
 
-## Key Design Decisions
+## Constraints
 
-- **Two execution paths**: Predefined levels use `AlgorithmLine[]` + `executeAlgorithmLine()` (simple string matching). Custom code uses full tokenizer → parser → executor pipeline. Levels 4-6 augment the simple path with `getNextLineIndex()` for control flow.
-- **Theme via `data-theme`**: Not Tailwind `dark:` variant. CSS vars switch via attribute selector specificity, set by `lib/theme.tsx`.
-- **i18n via React context**: No external library. `FR`/`EN` dictionaries with `useI18n()` hook.
-- **Expression evaluation**: `Function('"use strict"; return (expr)')()` — safer than `eval()`, acceptable for client-only educational tool.
-- **TS errors ignored at build**: `typescript.ignoreBuildErrors: true` in config.
-- **`styles/globals.css`**: Stale duplicate of `app/globals.css` (v0 boilerplate artifact).
-- **`hooks/` duplication**: `use-toast` and `use-mobile` duplicated in `components/ui/` (shadcn/ui convention).
+- Do **not** break existing functionality (levels, custom code editor, debug history, export/import, i18n, theme).
+- `typescript.ignoreBuildErrors: true` is set, but aim for correct types anyway.
+- Framer Motion is already installed (`framer-motion: ^12.40.0`).
+- Keep animations performant — use `transform` and `opacity` only (GPU-composited properties).
+- All animation durations should respect `prefers-reduced-motion`: wrap Framer Motion variants with a helper that returns instant transitions when reduced motion is preferred.

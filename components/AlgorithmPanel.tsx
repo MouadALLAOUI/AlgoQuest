@@ -43,11 +43,11 @@ export function AlgorithmPanel({
           <motion.span
             animate={{ rotate: [0, 360] }}
             transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-            className="text-cyan-400"
+            className="text-[#2563eb]"
           >
             ⟨/⟩
           </motion.span>
-          <h3 className="text-xs font-display font-bold text-cyan-300 uppercase tracking-widest">
+          <h3 className="text-xs font-display font-bold text-[#0f172a] uppercase tracking-widest">
             Pseudo-code
           </h3>
         </div>
@@ -55,7 +55,7 @@ export function AlgorithmPanel({
           <motion.span
             animate={{ opacity: [0.4, 1, 0.4] }}
             transition={{ duration: 1.6, repeat: Infinity }}
-            className="text-[10px] font-mono text-cyan-400 uppercase tracking-widest"
+            className="text-[10px] font-mono text-[#2563eb] uppercase tracking-widest"
           >
             ● LIVE
           </motion.span>
@@ -86,7 +86,7 @@ export function AlgorithmPanel({
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="px-3 py-3 text-green-300 font-mono text-sm flex items-center gap-2"
+            className="px-3 py-3 text-[#15803d] font-mono text-sm flex items-center gap-2"
           >
             <motion.span
               animate={{ rotate: [0, 360] }}

@@ -46,7 +46,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      data-theme="dark"
+      data-theme="light"
       className={`${jetbrains.variable} ${fredoka.variable} ${nunito.variable}`}
     >
       <body className="font-sans antialiased">

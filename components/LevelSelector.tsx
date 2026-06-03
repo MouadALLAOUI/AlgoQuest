@@ -24,12 +24,12 @@ const LEVEL_META: Record<string, { icon: string; color: 'cyan' | 'pink' | 'green
 };
 
 const COLOR_MAP = {
-  cyan:   { ring: 'border-cyan-400/50',   text: 'text-cyan-300',   glow: 'rgba(0,245,255,0.5)',     hover: 'group-hover:shadow-[0_0_30px_rgba(0,245,255,0.5)]' },
-  green:  { ring: 'border-green-400/50',  text: 'text-green-300',  glow: 'rgba(57,255,20,0.5)',     hover: 'group-hover:shadow-[0_0_30px_rgba(57,255,20,0.5)]' },
-  amber:  { ring: 'border-amber-400/50',  text: 'text-amber-300',  glow: 'rgba(255,214,10,0.5)',    hover: 'group-hover:shadow-[0_0_30px_rgba(255,214,10,0.5)]' },
-  purple: { ring: 'border-purple-400/50', text: 'text-purple-300', glow: 'rgba(177,74,237,0.5)',    hover: 'group-hover:shadow-[0_0_30px_rgba(177,74,237,0.5)]' },
-  pink:   { ring: 'border-pink-400/50',   text: 'text-pink-300',   glow: 'rgba(255,45,120,0.5)',    hover: 'group-hover:shadow-[0_0_30px_rgba(255,45,120,0.5)]' },
-  orange: { ring: 'border-orange-400/50', text: 'text-orange-300', glow: 'rgba(255,140,0,0.5)',     hover: 'group-hover:shadow-[0_0_30px_rgba(255,140,0,0.5)]' },
+  cyan:   { ring: 'border-[#2563eb]',   text: 'text-[#2563eb]',   glow: 'rgba(37,99,235,0.5)',     hover: 'group-hover:shadow-[0_0_30px_rgba(37,99,235,0.2)]' },
+  green:  { ring: 'border-[#059669]',  text: 'text-[#059669]',  glow: 'rgba(5,150,105,0.5)',     hover: 'group-hover:shadow-[0_0_30px_rgba(5,150,105,0.2)]' },
+  amber:  { ring: 'border-[#d97706]',  text: 'text-[#d97706]',  glow: 'rgba(217,119,6,0.5)',    hover: 'group-hover:shadow-[0_0_30px_rgba(217,119,6,0.2)]' },
+  purple: { ring: 'border-[#7c3aed]', text: 'text-[#7c3aed]', glow: 'rgba(124,58,237,0.5)',    hover: 'group-hover:shadow-[0_0_30px_rgba(124,58,237,0.2)]' },
+  pink:   { ring: 'border-[#dc2626]',   text: 'text-[#dc2626]',   glow: 'rgba(220,38,38,0.5)',    hover: 'group-hover:shadow-[0_0_30px_rgba(220,38,38,0.2)]' },
+  orange: { ring: 'border-[#ea580c]', text: 'text-[#ea580c]', glow: 'rgba(234,88,12,0.5)',     hover: 'group-hover:shadow-[0_0_30px_rgba(234,88,12,0.2)]' },
 };
 
 export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectCustomCode, unlockedLevels, onCreateLevel }: LevelSelectorProps) {
@@ -64,7 +64,7 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
             initial={{ scale: 0 }}
             animate={{ scale: 1, rotate: [0, -3, 3, 0] }}
             transition={{ scale: { type: 'spring', stiffness: 200, damping: 12 }, rotate: { delay: 0.5, duration: 0.6 } }}
-            className="inline-block mb-3 px-4 py-1 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 text-xs font-display font-bold uppercase tracking-widest"
+            className="inline-block mb-3 px-4 py-1 rounded-full border border-[#2563eb] bg-[#dbeafe] text-[#2563eb] text-xs font-display font-bold uppercase tracking-widest"
           >
             🎮 CHOISIS TA MISSION
           </motion.div>
@@ -72,7 +72,7 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
             <span className="neon-text-cyan">Algo</span>
             <span className="text-foreground">Quest</span>
           </h1>
-          <p className="text-cyan-100/60 text-sm sm:text-base max-w-xl mx-auto font-mono">
+          <p className="text-[#6b7280] text-sm sm:text-base max-w-xl mx-auto font-mono">
             Exécute des algorithmes pas à pas, visualise la mémoire, et deviens un maître du code.
           </p>
         </motion.div>
@@ -100,7 +100,7 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
                 transition={{ type: 'spring', stiffness: 300, damping: 18 }}
                 className={`
                   group relative overflow-hidden rounded-2xl border-2 ${c.ring}
-                  bg-gradient-to-br from-card/90 to-card/60 backdrop-blur-sm
+                  bg-white
                   p-5 text-left transition-shadow duration-300
                   ${isUnlocked
                     ? `cursor-pointer ${c.hover}`
@@ -108,7 +108,7 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
                   }
                 `}
               >
-                <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-20 blur-2xl group-hover:opacity-40 transition-opacity"
+                <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-10 blur-2xl group-hover:opacity-20 transition-opacity"
                   style={{ background: c.glow }} />
 
                 <div className="relative">
@@ -118,13 +118,13 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
                       <span className={`text-[9px] font-mono ${c.text} font-bold uppercase tracking-widest`}>
                         LVL {idx + 1}
                       </span>
-                      <span className="text-[10px] text-amber-300/80 font-mono">{meta.difficulty}</span>
+                      <span className="text-[10px] text-[#9ca3af] font-mono">{meta.difficulty}</span>
                     </div>
                   </div>
                   <h3 className="text-lg font-display font-bold text-foreground mb-1.5 leading-tight">
                     {algorithm.title}
                   </h3>
-                  <p className="text-xs text-cyan-100/50 font-mono line-clamp-2 mb-3 min-h-[2.4em]">
+                  <p className="text-xs text-[#6b7280] font-mono line-clamp-2 mb-3 min-h-[2.4em]">
                     {algorithm.description}
                   </p>
                   <div className="flex items-center justify-between">
@@ -154,30 +154,30 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
               whileHover={{ y: -6, scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-              className="group relative overflow-hidden rounded-2xl border-2 border-green-400/50 bg-gradient-to-br from-green-500/15 via-card/80 to-emerald-600/15 backdrop-blur-sm p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(57,255,20,0.5)] transition-shadow duration-300"
+              className="group relative overflow-hidden rounded-2xl border-2 border-[#059669] bg-[#ecfdf5] p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(5,150,105,0.2)] transition-shadow duration-300"
             >
-              <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-green-500/30 opacity-30 blur-2xl group-hover:opacity-50 transition-opacity" />
+              <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#059669] opacity-10 blur-2xl group-hover:opacity-20 transition-opacity" />
               <div className="relative">
                 <div className="flex items-start justify-between mb-3">
                   <span className="text-3xl">✏️</span>
-                  <span className="text-[9px] font-mono text-green-300 font-bold uppercase tracking-widest">
+                  <span className="text-[9px] font-mono text-[#059669] font-bold uppercase tracking-widest">
                     PERSONNALISÉ
                   </span>
                 </div>
-                <h3 className="text-lg font-display font-bold text-green-200 mb-1.5 leading-tight">
+                <h3 className="text-lg font-display font-bold text-[#064e3b] mb-1.5 leading-tight">
                   {level.title}
                 </h3>
-                <p className="text-xs text-green-100/50 font-mono line-clamp-2 mb-3 min-h-[2.4em]">
+                <p className="text-xs text-[#6b7280] font-mono line-clamp-2 mb-3 min-h-[2.4em]">
                   {level.description}
                 </p>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-display font-bold text-green-300 uppercase tracking-widest">
+                  <span className="text-[10px] font-display font-bold text-[#059669] uppercase tracking-widest">
                     +25 XP
                   </span>
                   <motion.span
                     animate={{ x: [0, 4, 0] }}
                     transition={{ duration: 1.2, repeat: Infinity }}
-                    className="text-lg text-green-300"
+                    className="text-lg text-[#059669]"
                   >
                     →
                   </motion.span>
@@ -192,30 +192,30 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
             whileHover={{ y: -6, scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-            className="group relative overflow-hidden rounded-2xl border-2 border-cyan-400/50 bg-gradient-to-br from-cyan-500/15 via-card/80 to-blue-600/15 backdrop-blur-sm p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(0,245,255,0.5)] transition-shadow duration-300"
+            className="group relative overflow-hidden rounded-2xl border-2 border-[#2563eb] bg-[#dbeafe] p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(37,99,235,0.2)] transition-shadow duration-300"
           >
-            <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-cyan-500/30 opacity-30 blur-2xl group-hover:opacity-50 transition-opacity" />
+            <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#2563eb] opacity-10 blur-2xl group-hover:opacity-20 transition-opacity" />
             <div className="relative">
               <div className="flex items-start justify-between mb-3">
                 <span className="text-3xl">♾️</span>
-                <span className="text-[9px] font-mono text-cyan-300 font-bold uppercase tracking-widest">
+                <span className="text-[9px] font-mono text-[#2563eb] font-bold uppercase tracking-widest">
                   INFINI
                 </span>
               </div>
-              <h3 className="text-lg font-display font-bold text-cyan-200 mb-1.5 leading-tight">
+              <h3 className="text-lg font-display font-bold text-[#1e3a8a] mb-1.5 leading-tight">
                 Niveaux Infinis
               </h3>
-              <p className="text-xs text-cyan-100/50 font-mono mb-3 min-h-[2.4em]">
+              <p className="text-xs text-[#6b7280] font-mono mb-3 min-h-[2.4em]">
                 Des défis générés aléatoirement, un nouveau à chaque clic.
               </p>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-display font-bold text-cyan-300 uppercase tracking-widest">
+                <span className="text-[10px] font-display font-bold text-[#2563eb] uppercase tracking-widest">
                   ∞ XP
                 </span>
                 <motion.span
                   animate={{ x: [0, 4, 0] }}
                   transition={{ duration: 1.2, repeat: Infinity }}
-                  className="text-lg text-cyan-300"
+                  className="text-lg text-[#2563eb]"
                 >
                   →
                 </motion.span>
@@ -229,30 +229,30 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
             whileHover={{ y: -6, scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-            className="group relative overflow-hidden rounded-2xl border-2 border-pink-400/50 bg-gradient-to-br from-pink-500/15 via-card/80 to-purple-600/15 backdrop-blur-sm p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(255,45,120,0.5)] transition-shadow duration-300"
+            className="group relative overflow-hidden rounded-2xl border-2 border-[#dc2626] bg-[#fef2f2] p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(220,38,38,0.2)] transition-shadow duration-300"
           >
-            <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-pink-500/30 opacity-30 blur-2xl group-hover:opacity-50 transition-opacity" />
+            <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#dc2626] opacity-10 blur-2xl group-hover:opacity-20 transition-opacity" />
             <div className="relative">
               <div className="flex items-start justify-between mb-3">
                 <span className="text-3xl">⚡</span>
-                <span className="text-[9px] font-mono text-pink-300 font-bold uppercase tracking-widest">
+                <span className="text-[9px] font-mono text-[#dc2626] font-bold uppercase tracking-widest">
                   SAND box
                 </span>
               </div>
-              <h3 className="text-lg font-display font-bold text-pink-200 mb-1.5 leading-tight">
+              <h3 className="text-lg font-display font-bold text-[#991b1b] mb-1.5 leading-tight">
                 Mode Personnalisé
               </h3>
-              <p className="text-xs text-pink-100/50 font-mono mb-3 min-h-[2.4em]">
+              <p className="text-xs text-[#6b7280] font-mono mb-3 min-h-[2.4em]">
                 Écris ton propre algo, le IDE le valide et l&apos;exécute.
               </p>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-display font-bold text-pink-300 uppercase tracking-widest">
+                <span className="text-[10px] font-display font-bold text-[#dc2626] uppercase tracking-widest">
                   ∞ XP
                 </span>
                 <motion.span
                   animate={{ x: [0, 4, 0] }}
                   transition={{ duration: 1.2, repeat: Infinity }}
-                  className="text-lg text-pink-300"
+                  className="text-lg text-[#dc2626]"
                 >
                   →
                 </motion.span>
@@ -266,30 +266,30 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
             whileHover={{ y: -6, scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-            className="group relative overflow-hidden rounded-2xl border-2 border-green-400/50 bg-gradient-to-br from-green-500/15 via-card/80 to-emerald-600/15 backdrop-blur-sm p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(57,255,20,0.5)] transition-shadow duration-300"
+            className="group relative overflow-hidden rounded-2xl border-2 border-[#059669] bg-[#ecfdf5] p-5 text-left cursor-pointer hover:shadow-[0_0_30px_rgba(5,150,105,0.2)] transition-shadow duration-300"
           >
-            <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-green-500/30 opacity-30 blur-2xl group-hover:opacity-50 transition-opacity" />
+            <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#059669] opacity-10 blur-2xl group-hover:opacity-20 transition-opacity" />
             <div className="relative">
               <div className="flex items-start justify-between mb-3">
                 <span className="text-3xl">✏️</span>
-                <span className="text-[9px] font-mono text-green-300 font-bold uppercase tracking-widest">
+                <span className="text-[9px] font-mono text-[#059669] font-bold uppercase tracking-widest">
                   ÉDITEUR
                 </span>
               </div>
-              <h3 className="text-lg font-display font-bold text-green-200 mb-1.5 leading-tight">
+              <h3 className="text-lg font-display font-bold text-[#064e3b] mb-1.5 leading-tight">
                 Créer un niveau
               </h3>
-              <p className="text-xs text-green-100/50 font-mono mb-3 min-h-[2.4em]">
+              <p className="text-xs text-[#6b7280] font-mono mb-3 min-h-[2.4em]">
                 Pour les enseignants — crée ton propre exercice
               </p>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-display font-bold text-green-300 uppercase tracking-widest">
+                <span className="text-[10px] font-display font-bold text-[#059669] uppercase tracking-widest">
                   ∞ XP
                 </span>
                 <motion.span
                   animate={{ x: [0, 4, 0] }}
                   transition={{ duration: 1.2, repeat: Infinity }}
-                  className="text-lg text-green-300"
+                  className="text-lg text-[#059669]"
                 >
                   →
                 </motion.span>
@@ -305,7 +305,7 @@ export function LevelSelector({ onSelectLevel, onSelectGeneratedLevel, onSelectC
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
             onClick={() => setShowInfinite(false)}
           >
             <motion.div

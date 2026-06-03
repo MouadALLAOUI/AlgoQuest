@@ -29,9 +29,9 @@ export function CodeLine({
     bgClass = 'line-error-shake';
     errorShake = true;
   } else if (isAnalyzing) {
-    bgClass = 'bg-emerald-500/15 border-l-2 border-emerald-400';
+    bgClass = 'bg-[#ecfdf5] border-l-2 border-[#059669]';
   } else if (isAnalyzedOk) {
-    bgClass = 'bg-emerald-500/5 border-l-2 border-emerald-500/30';
+    bgClass = 'bg-[#ecfdf5] border-l-2 border-[#059669]';
   } else if (isActive) {
     bgClass = 'line-active-pulse';
   } else if (isSkipped) {
@@ -39,7 +39,7 @@ export function CodeLine({
   } else if (isDimmed) {
     bgClass = 'line-past-dim';
   } else {
-    bgClass = 'hover:bg-cyan-500/5';
+    bgClass = 'hover:bg-[#f1f5f9]';
   }
 
   const tokenRegex = highlightedVariable
@@ -62,19 +62,19 @@ export function CodeLine({
     >
       {lineNumber !== undefined && (
         <span
-          className="text-cyan-100/30 mr-3 text-xs select-none inline-block w-8 text-right font-mono cursor-pointer relative"
+          className="text-[#94a3b8] mr-3 text-xs select-none inline-block w-8 text-right font-mono cursor-pointer relative"
           onClick={onToggleBreakpoint}
           title="Cliquer pour basculer le point d'arrêt"
         >
           {hasBreakpoint && (
-            <span className="absolute left-0 top-1/2 -translate-y-1/2 text-pink-400 drop-shadow-[0_0_6px_rgba(255,45,120,0.9)] text-sm leading-none">
+            <span className="absolute left-0 top-1/2 -translate-y-1/2 text-[#dc2626] text-sm leading-none">
               ●
             </span>
           )}
           <span className="ml-4">{lineNumber.toString().padStart(2, '0')}</span>
         </span>
       )}
-      <span className={isActive ? 'text-cyan-100' : 'text-cyan-100/80'}>
+      <span className={isActive ? 'text-[#0f172a]' : 'text-[#374151]'}>
         {segments.length === 0 || code.trim() === '' ? (
           <span className="opacity-0"> </span>
         ) : (

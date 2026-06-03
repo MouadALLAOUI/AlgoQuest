@@ -49,7 +49,7 @@ export function InputForm({ fields, onSubmit, isExecuting }: InputFormProps) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.1 + idx * 0.1, type: 'spring', stiffness: 200, damping: 18 }}
           >
-            <label className="block text-xs font-display font-bold text-cyan-300 mb-1.5 uppercase tracking-widest">
+            <label className="block text-xs font-display font-bold text-[#374151] mb-1.5 uppercase tracking-widest">
               ⚡ {field.label}
             </label>
             <input
@@ -58,7 +58,7 @@ export function InputForm({ fields, onSubmit, isExecuting }: InputFormProps) {
               onChange={e => handleChange(field.name, e.target.value)}
               disabled={isExecuting}
               placeholder="Entre une valeur..."
-              className="w-full px-4 py-2.5 bg-black/40 border border-cyan-500/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-400/60 focus:border-cyan-400/60 disabled:opacity-50 disabled:cursor-not-allowed font-mono text-cyan-100 placeholder:text-cyan-100/20 transition-all caret-cyan-300 shadow-[inset_0_0_8px_rgba(0,0,0,0.6)] focus:shadow-[0_0_16px_rgba(0,245,255,0.3),inset_0_0_8px_rgba(0,0,0,0.6)]"
+              className="w-full px-4 py-2.5 bg-white border border-[#d1d5db] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] disabled:opacity-50 disabled:cursor-not-allowed font-mono text-[#0f172a] placeholder:text-[#9ca3af] transition-all caret-[#2563eb]"
             />
           </motion.div>
         ))}

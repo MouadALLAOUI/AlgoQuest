@@ -134,16 +134,16 @@ export function esc(s: string): string {
 
 export function segmentToClassName(type: Segment['type']): string {
   switch (type) {
-    case 'keyword': return 'text-purple-400 font-bold';
-    case 'type': return 'text-green-400 font-semibold';
-    case 'string': return 'text-yellow-300';
-    case 'number': return 'text-cyan-300';
-    case 'comment': return 'text-stone-500 italic';
-    case 'operator': return 'text-stone-400';
-    case 'assign': return 'text-amber-400 font-bold';
-    case 'boolean': return 'text-violet-400 font-semibold';
-    case 'constant': return 'text-orange-400';
-    case 'variable': return 'text-blue-400';
+    case 'keyword': return 'text-[#7c3aed] font-bold';
+    case 'type': return 'text-[#0369a1] font-semibold';
+    case 'string': return 'text-[#15803d]';
+    case 'number': return 'text-[#b45309]';
+    case 'comment': return 'text-[#6b7280] italic';
+    case 'operator': return 'text-[#dc2626]';
+    case 'assign': return 'text-[#dc2626] font-bold';
+    case 'boolean': return 'text-[#7c3aed] font-semibold';
+    case 'constant': return 'text-[#92400e]';
+    case 'variable': return 'text-[#0f172a]';
     default: return '';
   }
 }

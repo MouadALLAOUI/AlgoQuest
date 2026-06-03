@@ -24,6 +24,7 @@ export interface AnalysisError {
   column?: number;
   endColumn?: number;
   token?: string;
+  suggestion?: string;
 }
 
 export interface ParsedLine {

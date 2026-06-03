@@ -20,60 +20,60 @@ const VARIANTS: Record<NonNullable<NeonButtonProps['variant']>, {
   base: string; hover: string; active: string; text: string; ring: string; glow: string;
 }> = {
   cyan: {
-    base: 'bg-gradient-to-b from-cyan-500/20 to-cyan-600/10 border-cyan-400/50',
-    hover: 'hover:from-cyan-500/30 hover:to-cyan-600/20 hover:border-cyan-300',
-    active: 'active:from-cyan-500/40',
-    text: 'text-cyan-200',
-    ring: 'shadow-[0_0_16px_rgba(0,245,255,0.4),inset_0_0_12px_rgba(0,245,255,0.1)]',
-    glow: 'rgba(0,245,255,0.7)',
+    base: 'bg-[#2563eb] border-[#1d4ed8]',
+    hover: 'hover:bg-[#1d4ed8] hover:border-[#1e40af]',
+    active: 'active:bg-[#1e3a8a]',
+    text: 'text-white',
+    ring: 'shadow-[0_0_16px_rgba(37,99,235,0.3)]',
+    glow: 'rgba(37,99,235,0.7)',
   },
   pink: {
-    base: 'bg-gradient-to-b from-pink-500/20 to-pink-600/10 border-pink-400/50',
-    hover: 'hover:from-pink-500/30 hover:to-pink-600/20 hover:border-pink-300',
-    active: 'active:from-pink-500/40',
-    text: 'text-pink-200',
-    ring: 'shadow-[0_0_16px_rgba(255,45,120,0.4),inset_0_0_12px_rgba(255,45,120,0.1)]',
-    glow: 'rgba(255,45,120,0.7)',
+    base: 'bg-[#dc2626] border-[#b91c1c]',
+    hover: 'hover:bg-[#b91c1c] hover:border-[#991b1b]',
+    active: 'active:bg-[#991b1b]',
+    text: 'text-white',
+    ring: 'shadow-[0_0_16px_rgba(220,38,38,0.3)]',
+    glow: 'rgba(220,38,38,0.7)',
   },
   green: {
-    base: 'bg-gradient-to-b from-green-500/20 to-green-600/10 border-green-400/50',
-    hover: 'hover:from-green-500/30 hover:to-green-600/20 hover:border-green-300',
-    active: 'active:from-green-500/40',
-    text: 'text-green-300',
-    ring: 'shadow-[0_0_16px_rgba(57,255,20,0.4),inset_0_0_12px_rgba(57,255,20,0.1)]',
-    glow: 'rgba(57,255,20,0.7)',
+    base: 'bg-[#059669] border-[#047857]',
+    hover: 'hover:bg-[#047857] hover:border-[#065f46]',
+    active: 'active:bg-[#065f46]',
+    text: 'text-white',
+    ring: 'shadow-[0_0_16px_rgba(5,150,105,0.3)]',
+    glow: 'rgba(5,150,105,0.7)',
   },
   purple: {
-    base: 'bg-gradient-to-b from-purple-500/20 to-purple-600/10 border-purple-400/50',
-    hover: 'hover:from-purple-500/30 hover:to-purple-600/20 hover:border-purple-300',
-    active: 'active:from-purple-500/40',
-    text: 'text-purple-200',
-    ring: 'shadow-[0_0_16px_rgba(177,74,237,0.4),inset_0_0_12px_rgba(177,74,237,0.1)]',
-    glow: 'rgba(177,74,237,0.7)',
+    base: 'bg-[#7c3aed] border-[#6d28d9]',
+    hover: 'hover:bg-[#6d28d9] hover:border-[#5b21b6]',
+    active: 'active:bg-[#5b21b6]',
+    text: 'text-white',
+    ring: 'shadow-[0_0_16px_rgba(124,58,237,0.3)]',
+    glow: 'rgba(124,58,237,0.7)',
   },
   amber: {
-    base: 'bg-gradient-to-b from-amber-500/20 to-amber-600/10 border-amber-400/50',
-    hover: 'hover:from-amber-500/30 hover:to-amber-600/20 hover:border-amber-300',
-    active: 'active:from-amber-500/40',
-    text: 'text-amber-200',
-    ring: 'shadow-[0_0_16px_rgba(255,214,10,0.4),inset_0_0_12px_rgba(255,214,10,0.1)]',
-    glow: 'rgba(255,214,10,0.7)',
+    base: 'bg-[#d97706] border-[#b45309]',
+    hover: 'hover:bg-[#b45309] hover:border-[#92400e]',
+    active: 'active:bg-[#92400e]',
+    text: 'text-white',
+    ring: 'shadow-[0_0_16px_rgba(217,119,6,0.3)]',
+    glow: 'rgba(217,119,6,0.7)',
   },
   ghost: {
-    base: 'bg-card/40 border-border',
-    hover: 'hover:border-cyan-400/40 hover:bg-card/60',
-    active: 'active:bg-card/80',
-    text: 'text-foreground',
+    base: 'bg-white border-[#d1d5db]',
+    hover: 'hover:border-[#2563eb] hover:bg-[#f1f5f9]',
+    active: 'active:bg-[#e5e7eb]',
+    text: 'text-[#374151]',
     ring: '',
-    glow: 'rgba(0,245,255,0.4)',
+    glow: 'rgba(37,99,235,0.4)',
   },
   destructive: {
-    base: 'bg-transparent border-pink-500/30',
-    hover: 'hover:border-pink-400/70 hover:bg-pink-500/10',
-    active: 'active:bg-pink-500/20',
-    text: 'text-pink-300/80 hover:text-pink-200',
+    base: 'bg-white border-[#dc2626]',
+    hover: 'hover:border-[#dc2626] hover:bg-[#fef2f2]',
+    active: 'active:bg-[#fee2e2]',
+    text: 'text-[#dc2626] hover:text-[#b91c1c]',
     ring: '',
-    glow: 'rgba(255,45,120,0.5)',
+    glow: 'rgba(220,38,38,0.5)',
   },
 };
 
@@ -161,15 +161,15 @@ export function NeonButton({
             transition={{ duration: 0.15, ease: 'easeOut' }}
             className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 pointer-events-none whitespace-nowrap"
           >
-            <div className="bg-[#0a0a12]/95 border border-cyan-500/40 rounded-xl px-3 py-1.5 shadow-[0_0_16px_rgba(0,245,255,0.2)] backdrop-blur-sm">
-              {title && <div className="text-[11px] font-mono text-cyan-100">{title}</div>}
+            <div className="bg-white border border-[#d1d5db] rounded-xl px-3 py-1.5 shadow-lg">
+              {title && <div className="text-[11px] font-mono text-[#0f172a]">{title}</div>}
               {shortcut && (
-                <div className="text-[9px] font-mono font-bold text-cyan-400 uppercase tracking-wider mt-0.5">
+                <div className="text-[9px] font-mono font-bold text-[#2563eb] uppercase tracking-wider mt-0.5">
                   ⌨ {shortcut}
                 </div>
               )}
             </div>
-            <div className="absolute top-full left-1/2 -translate-x-1/2 w-2 h-2 bg-[#0a0a12]/95 border-r border-b border-cyan-500/40 rotate-45 -mt-1" />
+            <div className="absolute top-full left-1/2 -translate-x-1/2 w-2 h-2 bg-white border-r border-b border-[#d1d5db] rotate-45 -mt-1" />
           </motion.div>
         )}
       </AnimatePresence>

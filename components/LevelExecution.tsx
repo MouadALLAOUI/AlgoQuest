@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Algorithm, DisplayLine } from '@/lib/algorithms';
 import { AlgorithmPanel } from './AlgorithmPanel';
-import { MemoryPanel, LastAssignment } from './MemoryPanel';
+import { MemoryPanel } from './MemoryPanel';
 import { InputForm } from './InputForm';
 import { ControlButtons } from './ControlButtons';
 import { NeonButton } from './atoms/NeonButton';
@@ -14,11 +14,17 @@ import { StreakCounter } from './atoms/StreakCounter';
 import { useStreak, useIsMobile } from '@/lib/hooks';
 import { setAnimationSpeed } from '@/lib/animations';
 import { parseCode } from '@/lib/codeParser';
+import { explainLine } from '@/lib/explainCode';
 import { initializeExecution, executeNextStep, jumpToStep } from '@/lib/codeExecutor';
-import { extractVariablesFromExpressionForParser } from '@/lib/codeParser';
 import type { ExecutionState as ExecState } from '@/lib/codeExecutor';
 import { useTimer } from '@/lib/useTimer';
 import { TimerDisplay } from './TimerDisplay';
+import { ReportDialog } from './ReportDialog';
+import { StepMachine } from './StepMachine';
+import { QuizDialog } from './QuizDialog';
+import { vibrate, HAPTIC_PATTERNS } from '@/lib/haptics';
+import { getQuizForLevel } from '@/data/quizData';
+import { getName } from './NamePrompt';
 
 interface LevelExecutionProps {
   algorithm: Algorithm;
@@ -28,7 +34,6 @@ interface LevelExecutionProps {
 export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
   const [hasStarted, setHasStarted] = useState(false);
   const [executionState, setExecutionState] = useState<ExecState | null>(null);
-  const [lastAssignment, setLastAssignment] = useState<LastAssignment | null>(null);
   const [speed, setSpeed] = useState<PlaybackSpeed>('normal');
   const [isAutoPlay, setIsAutoPlay] = useState(false);
   const autoPlayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -40,6 +45,12 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
   const [timerMode, setTimerMode] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const { state: timerState, start: startTimer, stop: stopTimer, reset: resetTimer } = useTimer(300000);
+  const [showReport, setShowReport] = useState(false);
+  const [showStepMachine, setShowStepMachine] = useState(false);
+  const [explicationMode, setExplicationMode] = useState(false);
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [quizDone, setQuizDone] = useState(false);
+  const [quizQuestions, setQuizQuestions] = useState<ReturnType<typeof getQuizForLevel>>(null);
 
   const parsed = useMemo(() => parseCode(algorithm.pseudocode), [algorithm.pseudocode]);
 
@@ -77,42 +88,33 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
     return result;
   }, [parsed.constants]);
 
+  const codeLines = useMemo(() => algorithm.pseudocode.split('\n'), [algorithm.pseudocode]);
+
   useEffect(() => { setAnimationSpeed(speed); }, [speed]);
 
   const executionStateRef = useRef<ExecState | null>(null);
   useEffect(() => { executionStateRef.current = executionState; }, [executionState]);
 
   const handleStartExecution = (inputs: Record<string, number>) => {
+    vibrate(HAPTIC_PATTERNS.start);
     if (!parsed.isValid) return;
     const { result } = initializeExecution(algorithm.pseudocode, inputs);
     if (result.success) {
       setExecutionState(result.state);
       executionStateRef.current = result.state;
       setHasStarted(true);
-      setLastAssignment(null);
     }
   };
 
   const handleNext = useCallback(() => {
+    vibrate(HAPTIC_PATTERNS.step);
     const state = executionStateRef.current;
     if (!state || state.isFinished) return;
-    const oldLine = state.currentLine;
     const result = executeNextStep(state, parsed.lines, parsed);
     if (result.success) {
       const newState = result.state;
       executionStateRef.current = newState;
       setExecutionState(newState);
-
-      const executedLine = parsed.lines[oldLine];
-      if (executedLine?.type === 'assignment' && executedLine.variable && executedLine.expression) {
-        const target = executedLine.variable;
-        const expression = executedLine.expression;
-        const sources = extractVariablesFromExpressionForParser(expression)
-          .filter(s => s !== target && s in newState.memory);
-        setLastAssignment({ target, sources, value: newState.memory[target], expression });
-      } else {
-        setLastAssignment(null);
-      }
     }
   }, [parsed]);
 
@@ -141,7 +143,6 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
     setHasStarted(false);
     setExecutionState(null);
     executionStateRef.current = null;
-    setLastAssignment(null);
     if (timerMode) resetTimer();
   };
 
@@ -165,10 +166,15 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
 
   useEffect(() => {
     if (isFinished && hasStarted) {
-      recordSuccess();
+      if (executionState?.error) {
+        vibrate(HAPTIC_PATTERNS.error);
+      } else {
+        recordSuccess();
+        vibrate(HAPTIC_PATTERNS.success);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFinished, hasStarted]);
+  }, [isFinished, hasStarted, executionState?.error]);
 
   useEffect(() => {
     if (isFinished && timerMode) stopTimer();
@@ -226,7 +232,7 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
                     animate={{ rotate: [0, 360] }}
                     transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
                   >🏆</motion.span>
-                  Quête terminée !
+                  {getName() ? `Bravo ${getName()} ! 🎉` : 'Quête terminée !'}
                 </motion.span>
               ) : (
                 <span className="text-sm text-cyan-100/60 font-mono flex items-center gap-2">
@@ -244,6 +250,19 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
                 </span>
               )}
               <StreakCounter current={streak.current} best={streak.best} />
+              {isFinished && !quizDone && getQuizForLevel(algorithm.id.replace('level', '')) && (
+                <motion.button
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  onClick={() => {
+                    const qs = getQuizForLevel(algorithm.id.replace('level', ''));
+                    if (qs) { setQuizQuestions(qs); setShowQuiz(true); }
+                  }}
+                  className="px-3 py-1 rounded-lg border border-purple-400/50 bg-purple-500/15 text-purple-200 text-xs font-display font-bold uppercase tracking-wider hover:bg-purple-500/25 transition-all"
+                >
+                  🧠 Quiz
+                </motion.button>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -289,6 +308,7 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.1 }}
             className="lg:col-span-1"
+            data-tour="execution-panel"
           >
             <AlgorithmPanel
               displayLines={displayLines}
@@ -306,6 +326,18 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
                 });
               }}
             />
+            {explicationMode && executionState && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-3 p-3 rounded-xl bg-cyan-500/10 border border-cyan-400/30 backdrop-blur-sm"
+              >
+                <div className="flex items-start gap-2">
+                  <span className="text-lg">💡</span>
+                  <p className="text-cyan-100 text-sm leading-relaxed">{explainLine(parsed.lines[currentLine]?.originalLine ?? '')}</p>
+                </div>
+              </motion.div>
+            )}
           </motion.div>
 
           <motion.div
@@ -319,11 +351,18 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
                 <MemoryPanel
                   memory={memory}
                   constants={constants}
-                  lastAssignment={lastAssignment}
                   declarations={declarations}
                   callStack={executionState?.callStack ?? []}
                   functions={parsed.functions}
                   currentLine={currentLine}
+                  lastAction={executionState?.lastAction ?? null}
+                  onEditValue={(name, value) => {
+                    if (!executionState) return;
+                    setExecutionState({
+                      ...executionState,
+                      memory: { ...executionState.memory, [name]: value },
+                    });
+                  }}
                 />
                 <ConsoleOutput outputs={outputs} />
                 <AnimatePresence>
@@ -400,12 +439,30 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
                   isFinished={isFinished}
                 />
               )}
+              <NeonButton onClick={() => setExplicationMode(p => !p)} variant={explicationMode ? 'cyan' : 'ghost'} size="md">
+                💬 {explicationMode ? 'Explication' : 'Explication'}
+              </NeonButton>
               {executionState && (
                 <NeonButton onClick={() => setShowHistory(!showHistory)} variant={showHistory ? 'cyan' : 'ghost'} size="md">
                   {showHistory ? '✓ ' : ''}🎬 Timeline
                 </NeonButton>
               )}
+              <NeonButton onClick={() => setShowStepMachine(p => !p)} variant={showStepMachine ? 'cyan' : 'ghost'} size="md">
+                ⚙️ Pas à pas
+              </NeonButton>
+              <NeonButton variant="ghost" size="sm" onClick={() => setShowReport(true)}>
+                📮 Signaler
+              </NeonButton>
             </div>
+            {showStepMachine && (
+              <StepMachine
+                currentLine={currentLine}
+                callStack={executionState?.callStack ?? []}
+                codeLines={codeLines}
+                memory={memory}
+                functions={parsed.functions}
+              />
+            )}
           </motion.div>
         </div>
 
@@ -448,11 +505,18 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
                 <MemoryPanel
                   memory={memory}
                   constants={constants}
-                  lastAssignment={lastAssignment}
                   declarations={declarations}
                   callStack={executionState?.callStack ?? []}
                   functions={parsed.functions}
                   currentLine={currentLine}
+                  lastAction={executionState?.lastAction ?? null}
+                  onEditValue={(name, value) => {
+                    if (!executionState) return;
+                    setExecutionState({
+                      ...executionState,
+                      memory: { ...executionState.memory, [name]: value },
+                    });
+                  }}
                 />
                 {showHistory && (
                   <div className="overflow-x-auto scrollbar-thin">
@@ -498,6 +562,15 @@ export function LevelExecution({ algorithm, onBack }: LevelExecutionProps) {
           )}
         </AnimatePresence>
       </div>
+      <ReportDialog show={showReport} onClose={() => setShowReport(false)} />
+      {showQuiz && quizQuestions && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <QuizDialog
+            questions={quizQuestions}
+            onComplete={() => { setShowQuiz(false); setQuizDone(true); }}
+          />
+        </div>
+      )}
     </div>
   );
 }

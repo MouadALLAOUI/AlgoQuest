@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LevelSelector } from '@/components/LevelSelector';
 import { LevelExecution } from '@/components/LevelExecution';
@@ -11,6 +11,7 @@ import { XPBar } from '@/components/atoms/XPBar';
 import { NeonButton } from '@/components/atoms/NeonButton';
 import { useTheme } from '@/lib/themeProvider';
 import { ParticleField } from '@/components/ParticleField';
+import { NamePrompt } from '@/components/NamePrompt';
 
 type Mode = 'levels' | 'custom';
 
@@ -21,6 +22,10 @@ export default function Page() {
   const [generatedAlgorithm, setGeneratedAlgorithm] = useState<Algorithm | null>(null);
   const { theme, setTheme } = useTheme();
   const [xp, setXp] = useState({ current: 240, max: 500, level: 4 });
+  const [nameDone, setNameDone] = useState(false);
+  useEffect(() => {
+    setNameDone(!!localStorage.getItem('algos-student-name'));
+  }, []);
   const [unlockedLevels] = useState<Set<string>>(
     new Set(['level1', 'level2', 'level3', 'level4', 'level5', 'level6'])
   );
@@ -51,12 +56,13 @@ export default function Page() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <motion.header
+      <div className="min-h-screen flex flex-col">
+        {!nameDone && <NamePrompt onDone={() => setNameDone(true)} />}
+        <motion.header
         initial={{ y: -30, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 100, damping: 18 }}
-        className="sticky top-0 z-30 border-b border-cyan-500/15 bg-black/60 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-[#334155] bg-[#1e293b]"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3 sm:gap-5">
           <motion.div
@@ -72,15 +78,15 @@ export default function Page() {
                 ],
               }}
               transition={{ duration: 2.4, repeat: Infinity }}
-              className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 via-cyan-500 to-purple-600 flex items-center justify-center text-black font-display font-black text-lg"
+              className="w-9 h-9 rounded-lg bg-[#2563eb] flex items-center justify-center text-white font-display font-black text-lg"
             >
               ⟨/⟩
             </motion.div>
             <div className="flex flex-col">
-              <h1 className="text-lg sm:text-xl font-display font-bold neon-text-cyan tracking-tight leading-none">
+              <h1 className="text-lg sm:text-xl font-display font-bold text-white tracking-tight leading-none">
                 AlgoQuest
               </h1>
-              <span className="text-[9px] font-mono text-cyan-300/50 uppercase tracking-widest leading-none mt-0.5">
+              <span className="text-[9px] font-mono text-[#94a3b8] uppercase tracking-widest leading-none mt-0.5">
                 v2.0 · arcade IDE
               </span>
             </div>
@@ -108,7 +114,7 @@ export default function Page() {
           </nav>
 
           <NeonButton
-            variant={theme === 'dark' ? 'cyan' : theme === 'light' ? 'amber' : 'purple'}
+            variant={theme === 'dark' ? 'amber' : theme === 'light' ? 'cyan' : 'purple'}
             size="sm"
             onClick={() => {
               const next = theme === 'dark' ? 'light' : theme === 'light' ? 'colorblind' : 'dark';
@@ -216,8 +222,8 @@ function NavButton({ active, onClick, icon, children }: {
         relative px-3 sm:px-4 py-1.5 rounded-lg font-display font-bold text-xs uppercase tracking-wider
         transition-colors duration-200 flex items-center gap-1.5
         ${active
-          ? 'text-black bg-gradient-to-b from-cyan-300 to-cyan-500 shadow-[0_0_16px_rgba(0,245,255,0.6)]'
-          : 'text-cyan-200/60 hover:text-cyan-100 hover:bg-cyan-500/10 border border-transparent hover:border-cyan-400/30'
+          ? 'text-white bg-[#2563eb] shadow-[0_0_16px_rgba(37,99,235,0.3)]'
+          : 'text-[#94a3b8] hover:text-white hover:bg-white/10 border border-transparent hover:border-white/20'
         }
       `}
     >

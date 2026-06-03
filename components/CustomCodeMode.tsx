@@ -4,10 +4,14 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CodeEditor, CodeEditorRef } from './CodeEditor';
 import { CodeMirrorEditor } from './CodeMirrorEditor';
-import { MemoryPanel, LastAssignment } from './MemoryPanel';
-import { VariablesPanel } from './VariablesPanel';
-import { parseCode, ParseResult, AnalysisError, extractVariablesFromExpressionForParser } from '@/lib/codeParser';
+import { MemoryPanel } from './MemoryPanel';
+// import { VariablesPanel } from './VariablesPanel';
+import { parseCode, ParseResult, AnalysisError } from '@/lib/codeParser';
+import type { AnalysisErrorType } from '@/lib/codeParser';
 import { analyze, AnalysisResult, checkLineProgressive } from '@/lib/codeAnalyzer';
+import { getContextualErrorMessage } from '@/lib/errorTips';
+import { explainLine } from '@/lib/explainCode';
+import { WhyErrorDialog } from './WhyErrorDialog';
 import {
   initializeExecution,
   executeNextStep,
@@ -15,6 +19,7 @@ import {
   jumpToStep,
   ExecutionState,
   RuntimeValue,
+  type LastAction,
 } from '@/lib/codeExecutor';
 import { useI18n } from '@/lib/i18n';
 import { NeonButton } from './atoms/NeonButton';
@@ -23,7 +28,9 @@ import { SyntaxGuideTabs } from './atoms/SyntaxGuideTabs';
 import { TerminalInput } from './atoms/TerminalInput';
 import { SpeedSlider, PlaybackSpeed, getSpeedMs } from './atoms/SpeedSlider';
 import { ConsoleOutput } from './atoms/ConsoleOutput';
-import { CelebrationBurst } from './atoms/CelebrationBurst';
+import { StepMachine } from './StepMachine';
+import { vibrate, HAPTIC_PATTERNS } from '@/lib/haptics';
+
 import { StreakCounter } from './atoms/StreakCounter';
 import { OnboardingTour, OnboardingStep } from './atoms/OnboardingTour';
 import { useStreak, useFirstTimeTip, useOnboarding, useIsMobile } from '@/lib/hooks';
@@ -33,11 +40,13 @@ import { InteractiveTutorial } from './InteractiveTutorial';
 import { parseCondition, type ParsedCondition } from '@/lib/memoryAnimation';
 import { setAnimationSpeed } from '@/lib/animations';
 import { useToast } from '@/hooks/use-toast';
+import { getName } from '@/components/NamePrompt';
 import { ProfilePanel } from './ProfilePanel';
 import { recordSession } from '@/lib/profileTracker';
 import { useTimer } from '@/lib/useTimer';
 import { TimerDisplay } from './TimerDisplay';
 import { DiffView } from './DiffView';
+import { ReportDialog } from './ReportDialog';
 
 interface CustomCodeModeProps {
   onBack: () => void;
@@ -144,6 +153,9 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
   const [showSessions, setShowSessions] = useState(false);
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [focusMode, setFocusMode] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  const [whyError, setWhyError] = useState<AnalysisErrorType | null>(null);
+  const [explicationMode, setExplicationMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -152,7 +164,6 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
   const [errorLineHighlight, setErrorLineHighlight] = useState<number | null>(null);
   const analysisAbortRef = useRef(false);
 
-  const [showCelebration, setShowCelebration] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>('normal');
   const [isAutoPlay, setIsAutoPlay] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -164,6 +175,8 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
   const conditionPauseRef = useRef<boolean>(false);
 
   useEffect(() => { setAnimationSpeed(speed); }, [speed]);
+
+  const [showStepMachine, setShowStepMachine] = useState(false);
 
   const { streak, recordSuccess } = useStreak();
   const { shouldShow: shouldShowConstTip, markSeen: markConstTipSeen } = useFirstTimeTip('constant-modification');
@@ -254,6 +267,9 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
     if (isExecutionFinished && phase === 'execute' && executionState) {
       if (!executionState.error) {
         recordSuccess();
+        vibrate(HAPTIC_PATTERNS.success);
+      } else {
+        vibrate(HAPTIC_PATTERNS.error);
       }
       const startTime = executionState.history.length > 0
         ? executionState.history[0].step
@@ -366,11 +382,6 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
     setIsAnalyzing(false);
     setAnalyzingLine(null);
 
-    const hadErrorsBefore = previousErrorsCountRef.current > 0;
-    const hasErrorsNow = finalResult.structuredErrors.length > 0;
-    if (hadErrorsBefore && !hasErrorsNow) {
-      setShowCelebration(true);
-    }
     previousErrorsCountRef.current = finalResult.structuredErrors.length;
 
     if (finalResult.isValid) {
@@ -390,6 +401,7 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
   };
 
   const handleStartExecution = () => {
+    vibrate(HAPTIC_PATTERNS.start);
     const { result, parsed } = initializeExecution(code);
     setParseResult(parsed);
     if (result.success) {
@@ -426,9 +438,8 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [phase, isAnalyzing, code, showSaveDialog, showLoadDialog, pendingCondition, handleAnalyze, handleStartExecution]);
 
-  const [lastAssignment, setLastAssignment] = useState<LastAssignment | null>(null);
-
   const handleNextStep = () => {
+    vibrate(HAPTIC_PATTERNS.step);
     if (!executionState || !parseResult) return;
     if (pendingCondition) return;
     const line = parseResult.lines[executionState.currentLine];
@@ -444,19 +455,6 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
 
     const result = executeNextStep(executionState, parseResult.lines, parseResult);
     setExecutionState(result.state);
-    if (line && line.type === 'assignment' && line.variable && line.expression) {
-      const sources = extractVariablesFromExpressionForParser(line.expression)
-        .filter(s => s !== line.variable);
-      if (sources.length > 0) {
-        setLastAssignment({ target: line.variable, sources, value: result.state.memory[line.variable], expression: line.expression });
-      } else {
-        setLastAssignment(null);
-      }
-    } else if (line && line.type === 'constant' && line.constantName) {
-      setLastAssignment({ target: line.constantName, sources: [], value: result.state.memory[line.constantName], expression: `${line.constantName} = ${line.constantValue ?? ''}` });
-    } else {
-      setLastAssignment(null);
-    }
   };
 
   const handleGoToEnd = () => {
@@ -474,7 +472,6 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
       if (breakpoints.has(state.currentLine)) break;
     }
     setExecutionState(state);
-    setLastAssignment(null);
   };
 
   const handlePreviousStep = () => {
@@ -498,33 +495,12 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
       setExecutionState(result.state);
     }
     setPendingCondition(null);
-    setLastAssignment(null);
   }, [executionState, parseResult]);
 
   const handleSubmitInput = () => {
     if (!executionState || !userInput.trim() || !parseResult) return;
-    const inputEl = document.querySelector('[data-tour="terminal-input"]') as HTMLElement | null;
-    const fromRect = inputEl?.getBoundingClientRect() ?? undefined;
     const result = handleInput(executionState, parseResult.lines, userInput);
     setExecutionState(result.state);
-    const line = parseResult.lines[executionState.currentLine];
-    const varList = line && (line.variables && line.variables.length > 0 ? line.variables : (line.variable ? [line.variable] : []));
-    const inputIdx = executionState.pendingInputIndex || 0;
-    const currentVar = varList[inputIdx];
-    if (currentVar) {
-      const newVal = result.state.memory[currentVar];
-      setLastAssignment({
-        target: currentVar,
-        sources: [],
-        value: newVal,
-        expression: typeof newVal === 'number' ? String(newVal) : typeof newVal === 'string' ? `"${newVal}"` : String(newVal),
-        fromRect,
-        isFirstAssign: true,
-      });
-      setTimeout(() => {
-        (window as unknown as { __memoryFlyIn?: (n: string, v: RuntimeValue) => void }).__memoryFlyIn?.(currentVar, newVal);
-      }, 0);
-    }
     setUserInput('');
   };
 
@@ -533,7 +509,6 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
     setParseResult(null);
     setAnalysisResult(null);
     setExecutionState(null);
-    setLastAssignment(null);
     setPhase('edit');
     setUserInput('');
     setIsAnalyzing(false);
@@ -546,7 +521,6 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
 
   const handleBackToEdit = () => {
     setExecutionState(null);
-    setLastAssignment(null);
     setPhase('analyzed');
     setUserInput('');
   };
@@ -696,6 +670,8 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
     return out;
   }, [parseResult]);
 
+  const codeLines = useMemo(() => code.split('\n'), [code]);
+
   return (
     <div className="flex-1 flex flex-col gap-4 p-4 sm:p-6 overflow-hidden">
       <StreakCounter current={streak.current} best={streak.best} />
@@ -746,6 +722,9 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
                   </NeonButton>
                   <NeonButton variant="ghost" size="sm" onClick={() => setShowTutorial(true)} title="Tutoriel interactif">
                     🎓 Tutoriel
+                  </NeonButton>
+                  <NeonButton variant="ghost" size="sm" onClick={() => setShowReport(true)} title="Signaler un problème">
+                    📮 Signaler
                   </NeonButton>
                 </div>
               </div>
@@ -861,7 +840,8 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
                 )}
               </motion.div>
             </motion.div>
-            </AnimatePresence>
+            )}
+          </AnimatePresence>
 
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -966,7 +946,17 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
                           <span>
                             <span className="text-pink-300/70 text-xs font-bold">L{err.line}</span>
                             <span className="text-pink-300/40 mx-1">→</span>
-                            {err.message}
+                            {getContextualErrorMessage(err.type, err.token, code.split('\n')[err.line - 1] || '') || err.message}
+                            {err.suggestion && (
+                              <span className="block text-green-400 text-xs mt-0.5">{err.suggestion}</span>
+                            )}
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setWhyError(err.type); }}
+                              className="ml-2 text-cyan-400/60 hover:text-cyan-300 text-xs transition-colors"
+                              title="Explique-moi cette erreur"
+                            >
+                              ❓ Pourquoi
+                            </button>
                           </span>
                         </motion.li>
                       ))}
@@ -1135,6 +1125,31 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
               )}
             </motion.div>
 
+            {explicationMode && executionState && parseResult && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-2 p-3 rounded-xl bg-cyan-500/10 border border-cyan-400/30 backdrop-blur-sm"
+              >
+                <div className="flex items-start gap-2">
+                  <span className="text-lg">💡</span>
+                  <p className="text-cyan-100 text-sm leading-relaxed">
+                    {explainLine(parseResult.lines[executionState.currentLine]?.originalLine ?? '')}
+                  </p>
+                </div>
+              </motion.div>
+            )}
+
+            {showStepMachine && (
+              <StepMachine
+                currentLine={executionState?.currentLine}
+                callStack={executionState?.callStack ?? []}
+                codeLines={codeLines}
+                memory={executionState?.memory ?? {}}
+                functions={parseResult?.functions ?? []}
+              />
+            )}
+
             <div className="flex gap-2 flex-wrap items-center">
               {isWaitingForInput && (() => {
                 const inputLine = parseResult?.lines[executionState?.currentLine ?? 0];
@@ -1219,11 +1234,17 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
                     className="flex items-center gap-2 px-4 py-2 rounded-lg border border-green-400/40 bg-green-500/10 text-green-300 font-display font-bold text-sm shadow-[0_0_16px_rgba(57,255,20,0.3)]"
                   >
                     <motion.span animate={{ rotate: [0, 360] }} transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}>🏆</motion.span>
-                    QUÊTE TERMINÉE !
+                    {getName() ? `Bravo ${getName()} ! 🎉` : 'QUÊTE TERMINÉE !'}
                   </motion.div>
                 )}
               </AnimatePresence>
 
+              <NeonButton onClick={() => setExplicationMode(p => !p)} variant={explicationMode ? 'cyan' : 'ghost'} size="md">
+                💬 {explicationMode ? 'Explication' : 'Explication'}
+              </NeonButton>
+              <NeonButton onClick={() => setShowStepMachine(p => !p)} variant={showStepMachine ? 'cyan' : 'ghost'} size="md">
+                ⚙️ Pas à pas
+              </NeonButton>
               <NeonButton onClick={handleReset} variant="destructive" size="md" shortcut="⌘⇧R">↺ Reset</NeonButton>
               {executionState && (
                 <NeonButton onClick={handleBackToEdit} variant="ghost" size="md">← Éditer</NeonButton>
@@ -1281,19 +1302,26 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
               constants={parseResult?.constants
                 ? Object.fromEntries(Object.entries(parseResult.constants).map(([k, v]) => [k, v.value]))
                 : undefined}
-              lastAssignment={lastAssignment}
               declarations={declarations}
               callStack={executionState.callStack}
               functions={parseResult?.functions}
               currentLine={executionState.currentLine}
+              lastAction={executionState.lastAction}
+              onEditValue={(name, value) => {
+                if (!executionState) return;
+                setExecutionState({
+                  ...executionState,
+                  memory: { ...executionState.memory, [name]: value },
+                });
+              }}
             />
-            <VariablesPanel
+            {/* <VariablesPanel
               memory={executionState.memory}
               constants={parseResult?.constants
                 ? Object.fromEntries(Object.entries(parseResult.constants).map(([k, v]) => [k, v.value]))
                 : undefined}
               declarations={declarations}
-            />
+            /> */}
             <ConsoleOutput outputs={executionState.outputs} />
 
             <AnimatePresence>
@@ -1391,11 +1419,18 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
                 constants={parseResult?.constants
                   ? Object.fromEntries(Object.entries(parseResult.constants).map(([k, v]) => [k, v.value]))
                   : undefined}
-                lastAssignment={lastAssignment}
                 declarations={declarations}
                 callStack={executionState.callStack}
                 functions={parseResult?.functions}
                 currentLine={executionState.currentLine}
+                lastAction={executionState.lastAction}
+                onEditValue={(name, value) => {
+                  if (!executionState) return;
+                  setExecutionState({
+                    ...executionState,
+                    memory: { ...executionState.memory, [name]: value },
+                  });
+                }}
               />
               <VariablesPanel
                 memory={executionState.memory}
@@ -1447,12 +1482,6 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <CelebrationBurst
-        show={showCelebration}
-        message="Code validé ! 🎉"
-        onComplete={() => setShowCelebration(false)}
-      />
 
       <ConditionPopup
         condition={pendingCondition}
@@ -1672,6 +1701,7 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
 </AnimatePresence>
       </div>
 
+      <ReportDialog show={showReport} onClose={() => setShowReport(false)} />
       <DiffView
         leftCode={diffData?.leftCode ?? ''}
         rightCode={diffData?.rightCode ?? ''}
@@ -1681,6 +1711,7 @@ export function CustomCodeMode({ onBack }: CustomCodeModeProps) {
         onClose={() => setDiffData(null)}
       />
       <ProfilePanel show={showProfile} onClose={() => setShowProfile(false)} />
+      <WhyErrorDialog show={whyError !== null} errorType={whyError} onClose={() => setWhyError(null)} />
     </div>
   );
 }

@@ -39,29 +39,45 @@
 
 ## 🎨 UI / Design
 
-- [ ] Ajouter une animation de glow pulse sur la ligne courante dans AlgorithmPanel et CodeEditor
-- [ ] Diminuer l'opacité des lignes déjà exécutées (effet « passé ») – actuellement ce sont les lignes futures qui sont atténuées
-- [ ] Ajuster les couleurs du thème clair pour le contraste (cartes mémoire, code, bordures)
-- [ ] Ajouter un sélecteur de thème (sombre / clair / arc-en-ciel) dans l'en-tête
-- [ ] Ajouter des icônes personnalisées pour chaque type de variable (NUM, STR, ARR, CONST) en SVG plutôt qu'en texte
-- [ ] Ajouter des transitions de page entre les écrans (niveaux → exécution → éditeur)
-- [ ] Ajouter un effet de particules subtil en arrière-plan dans l'écran d'accueil
-- [ ] Ajouter un mode « focus » qui masque les panneaux secondaires pour se concentrer sur le code
-- [ ] Ajouter la prise en charge des raccourcis clavier visibles dans une infobulle au survol des boutons
-- [ ] Ajouter un thème « daltonien » avec une palette adaptée (formes + couleurs pour les cartes mémoire)
-- [ ] Ajouter un badge visuel sur les onglets du guide syntaxique (nombre d'exemples disponibles)
+- [x] Ajouter une animation de glow pulse sur la ligne courante dans AlgorithmPanel et CodeEditor
+- [x] Diminuer l'opacité des lignes déjà exécutées (effet « passé ») – actuellement ce sont les lignes futures qui sont atténuées
+- [x] Ajuster les couleurs du thème clair pour le contraste (cartes mémoire, code, bordures)
+- [x] Ajouter un sélecteur de thème (sombre / clair / arc-en-ciel) dans l'en-tête
+- [x] Ajouter des icônes personnalisées pour chaque type de variable (NUM, STR, ARR, CONST) en SVG plutôt qu'en texte
+- [x] Ajouter des transitions de page entre les écrans (niveaux → exécution → éditeur)
+- [x] Ajouter un effet de particules subtil en arrière-plan dans l'écran d'accueil
+- [x] Ajouter un mode « focus » qui masque les panneaux secondaires pour se concentrer sur le code
+- [x] Ajouter la prise en charge des raccourcis clavier visibles dans une infobulle au survol des boutons
+- [x] Ajouter un thème « daltonien » avec une palette adaptée (formes + couleurs pour les cartes mémoire)
+- [x] Ajouter un badge visuel sur les onglets du guide syntaxique (nombre d'exemples disponibles)
 
 ## 🧭 UX / Expérience utilisateur
 
-- [ ] Ajouter des messages d'erreur contextualisés pour les fautes de frappe courantes (ex. `Allant_de` mal écrit)
-- [ ] Proposer une suggestion de correction quand une variable inconnue est détectée (ex. « Voulais-tu dire `note1` ? »)
-- [ ] Ajouter un bouton « Pourquoi cette erreur ? » qui ouvre une explication pédagogique détaillée
-- [ ] Ajouter un mode « Explication » qui commente chaque ligne en langage naturel pendant l'exécution
-- [ ] Permettre de renommer une variable dans tout le code en un clic (refactor)
-- [ ] Ajouter un système de quiz intégré (questions de compréhension après chaque niveau)
-- [ ] Ajouter un écran de félicitations personnalisé avec le prénom de l'élève (à saisir en début de session)
-- [ ] Afficher la valeur des expressions au survol dans le code pendant l'exécution
-- [ ] Permettre de modifier une valeur directement dans la carte mémoire pendant l'exécution (pour expérimenter)
-- [ ] Ajouter une animation de « machine pas à pas » qui montre la pile d'appels et le pointeur d'instruction
-- [ ] Ajouter un retour haptique sur mobile pour les événements importants (erreur, succès, fin d'exécution)
-- [ ] Ajouter un bouton « Signaler un problème » qui ouvre un formulaire simple dans l'application
+- [x] Ajouter des messages d'erreur contextualisés pour les fautes de frappe courantes (ex. `Allant_de` mal écrit)
+- [x] Proposer une suggestion de correction quand une variable inconnue est détectée (ex. « Voulais-tu dire `note1` ? »)
+- [x] Ajouter un bouton « Pourquoi cette erreur ? » qui ouvre une explication pédagogique détaillée
+- [x] Ajouter un mode « Explication » qui commente chaque ligne en langage naturel pendant l'exécution
+- [x] Permettre de renommer une variable dans tout le code en un clic (refactor)
+- [x] Ajouter un système de quiz intégré (questions de compréhension après chaque niveau)
+- [x] Ajouter un écran de félicitations personnalisé avec le prénom de l'élève (à saisir en début de session)
+- [x] Afficher la valeur des expressions au survol dans le code pendant l'exécution
+- [x] Permettre de modifier une valeur directement dans la carte mémoire pendant l'exécution (pour expérimenter)
+- [x] Ajouter une animation de « machine pas à pas » qui montre la pile d'appels et le pointeur d'instruction
+- [x] Ajouter un retour haptique sur mobile pour les événements importants (erreur, succès, fin d'exécution)
+- [x] Ajouter un bouton « Signaler un problème » qui ouvre un formulaire simple dans l'application
+
+## ⚡ Exécution avancée
+
+- [ ] Timeline de débogage — frise chronologique des étapes d'exécution (cliquer pour revenir à n'importe quel snapshot)
+- [ ] Points d'arrêt conditionnels — pause quand une expression est vraie (ex. `x > 10`)
+- [ ] Watchpoints sur variables — pause automatique quand une variable change de valeur ou atteint une valeur cible
+- [ ] Graphique d'évolution des variables — courbes des valeurs au fil des étapes (ex. voir `x` augmenter)
+- [ ] Diff mémoire entre deux étapes — surligner en vert/rouge les valeurs qui viennent de changer
+- [ ] Évaluateur d'expressions — champ libre pour évaluer une expression dans le contexte mémoire courant
+- [ ] Analyseur de complexité — estimer le nombre d'opérations et la classe de complexité (O(n), O(n²), etc.)
+- [ ] Génération de flowchart — diagramme visuel du programme à partir du code analysé
+- [ ] Statistiques d'exécution — compteurs d'affectations, comparaisons, lectures/écritures par étape
+- [ ] Rebobiner jusqu'à un état arbitraire — glisser sur la timeline pour sauter à une étape précise
+- [ ] Visualisation de l'appel des fonctions — graphe d'appels animé montrant qui appelle qui
+- [ ] Profilage ligne par ligne — temps ou nombre de passages par ligne (repérer les goulots d'étranglement)
+- [ ] Coverage de code — lignes visitées vs non visitées pendant une exécution

@@ -43,6 +43,13 @@ export function analyze(parseResult: ParseResult): AnalysisResult {
     if (token !== undefined) err.token = token;
     if (column !== undefined) err.column = column;
     if (endColumn !== undefined) err.endColumn = endColumn;
+    if (type === 'UNDECLARED_VARIABLE' && token) {
+      const closest = findClosestVariable(token, defined);
+      if (closest) {
+        err.suggestion = `Voulais-tu dire "${closest}" ?`;
+        err.message += ` ${err.suggestion}`;
+      }
+    }
     structuredErrors.push(err);
     errors.push(formatError(err));
   }
@@ -262,6 +269,37 @@ export function extractVariablesFromExpression(expression: string): string[] {
   return extractVariablesFromExpressionForParser(expression);
 }
 
+function levenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1];
+      } else {
+        dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+  }
+  return dp[m][n];
+}
+
+export function findClosestVariable(name: string, defined: Set<string>): string | null {
+  let closest: string | null = null;
+  let minDist = Infinity;
+  for (const d of defined) {
+    const dist = levenshtein(name.toLowerCase(), d.toLowerCase());
+    if (dist < minDist) {
+      minDist = dist;
+      closest = d;
+    }
+  }
+  return minDist <= 3 ? closest : null;
+}
+
 export interface LineCheckResult {
   line: number;
   errors: AnalysisError[];
@@ -290,6 +328,13 @@ export function checkLineProgressive(
     if (token !== undefined) err.token = token;
     if (column !== undefined) err.column = column;
     if (endColumn !== undefined) err.endColumn = endColumn;
+    if (type === 'UNDECLARED_VARIABLE' && token) {
+      const closest = findClosestVariable(token, newDefined);
+      if (closest) {
+        err.suggestion = `Voulais-tu dire "${closest}" ?`;
+        err.message += ` ${err.suggestion}`;
+      }
+    }
     errors.push(err);
   }
 

@@ -3,6 +3,15 @@ import { detectDivisionByZero, validateExpression } from './codeAnalyzer';
 
 export type RuntimeValue = number | string | number[] | undefined;
 
+export type LastAction = {
+  type: 'declare' | 'assign' | 'update' | 'copy' | 'expression';
+  variableName: string;
+  sourceVariable?: string;
+  referencedVariables?: string[];
+  expression?: string;
+  operator?: string;
+} | null;
+
 const MAX_STEPS = 10000;
 
 export interface StepSnapshot {
@@ -46,6 +55,7 @@ export interface ExecutionState {
   subStepIndex: number;
   highlightedVariable: string | null;
   skipRanges: SkipRange[];
+  lastAction: LastAction;
 }
 
 export interface ExecutionResult {
@@ -89,6 +99,7 @@ export function initializeExecution(
           subStepIndex: 0,
           highlightedVariable: null,
           skipRanges: [],
+          lastAction: null,
         },
         error: parsed.errors[0],
       },
@@ -139,6 +150,7 @@ export function initializeExecution(
         subStepIndex: 0,
         highlightedVariable: null,
         skipRanges: [],
+        lastAction: null,
       },
     },
     parsed,
@@ -214,6 +226,7 @@ export function executeNextStep(
     history: [...state.history],
     historyIndex: state.historyIndex,
     skipRanges: [...state.skipRanges],
+    lastAction: null,
   };
 
   try {
@@ -230,6 +243,7 @@ export function executeNextStep(
           }
           newState.subStepIndex = idx + 1;
           newState.highlightedVariable = currentName;
+          newState.lastAction = { type: 'declare', variableName: currentName };
         }
         if ((newState.subStepIndex || 0) >= names.length) {
           newState.subStepIndex = 0;
@@ -244,12 +258,17 @@ export function executeNextStep(
           const result = evaluateExpression(line.constantValue, newState.memory);
           if (result.error) throw new Error(result.error);
           newState.memory[line.constantName] = result.value;
+          newState.lastAction = { type: 'declare', variableName: line.constantName };
         }
         newState.currentLine = state.currentLine + 1;
         break;
       }
 
       case 'input': {
+        const varName = line.variable || (line.variables && line.variables[0]);
+        if (varName && state.memory[varName] !== undefined) {
+          newState.lastAction = { type: 'assign', variableName: varName };
+        }
         newState.currentLine = findFirstExecutableLine(lines, state.currentLine + 1);
         break;
       }
@@ -268,6 +287,7 @@ export function executeNextStep(
         const result = evaluateExpression(line.expression, newState.memory);
         if (result.error) throw new Error(result.error);
         const arrayMatch = line.variable.match(/^([a-zA-Z_\u00C0-\u024F]\w*)\[(\d+)\]$/);
+        let targetForAction = line.variable;
         if (arrayMatch) {
           const arrName = arrayMatch[1];
           const index = parseInt(arrayMatch[2], 10);
@@ -280,9 +300,39 @@ export function executeNextStep(
           }
           arr[index] = result.value as number;
           newState.memory[arrName] = arr;
+          targetForAction = arrName;
         } else {
           newState.memory[line.variable] = result.value;
         }
+
+        {
+          const expr = line.expression.trim();
+          const varPattern = /[a-zA-Z_\u00C0-\u024F]\w*/g;
+          const exprVars = [...new Set(expr.match(varPattern) || [])]
+            .filter(v => v !== targetForAction && v in state.memory);
+          const isCopy = exprVars.length === 1 && expr === exprVars[0] && /^[a-zA-Z_\u00C0-\u024F]\w*$/.test(expr);
+          
+          // Extract operator from expression
+          const operatorMatch = expr.match(/([+\-*/%=<>!&|^~]+|==|!=|<=|>=|&&|\|\|)/);
+          const operator = operatorMatch ? operatorMatch[1] : undefined;
+          
+          if (isCopy) {
+            newState.lastAction = { type: 'copy', variableName: targetForAction, sourceVariable: exprVars[0] };
+          } else if (exprVars.length > 0) {
+            const wasUndefined = state.memory[targetForAction] === undefined;
+            newState.lastAction = {
+              type: wasUndefined ? 'assign' : 'expression',
+              variableName: targetForAction,
+              referencedVariables: exprVars,
+              expression: expr,
+              operator,
+            };
+          } else {
+            const wasUndefined = state.memory[targetForAction] === undefined;
+            newState.lastAction = { type: wasUndefined ? 'assign' : 'update', variableName: targetForAction };
+          }
+        }
+
         newState.currentLine = findFirstExecutableLine(lines, state.currentLine + 1);
         break;
       }
@@ -601,6 +651,7 @@ export function handleInput(
     history: [...state.history],
     historyIndex: state.historyIndex,
     skipRanges: [...state.skipRanges],
+    lastAction: null,
   };
 
   if (isNumericInput) {
@@ -608,6 +659,7 @@ export function handleInput(
   } else {
     newState.memory[currentVar] = trimmed;
   }
+  newState.lastAction = { type: state.memory[currentVar] === undefined ? 'assign' : 'update', variableName: currentVar };
 
   const nextIdx = idx + 1;
   if (nextIdx < varList.length) {
@@ -707,6 +759,7 @@ export function jumpToStep(state: ExecutionState, stepIndex: number): ExecutionS
     subStepIndex: snapshot.subStepIndex ?? 0,
     highlightedVariable: snapshot.highlightedVariable ?? null,
     skipRanges: snapshot.skipRanges ? [...snapshot.skipRanges] : [],
+    lastAction: null,
   };
 }
 
